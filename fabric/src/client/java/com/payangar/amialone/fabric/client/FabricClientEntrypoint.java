@@ -10,6 +10,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         FabricNetworkClient.register(CommonEntrypoint.NETWORK);
+        com.payangar.amialone.spike.client.ClientCompanion.init();
         ClientEntrypoint.init();
     }
 }

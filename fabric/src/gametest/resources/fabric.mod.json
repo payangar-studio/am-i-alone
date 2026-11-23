@@ -5,8 +5,13 @@
   "name": "am_i_alone gametests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["com.payangar.amialone.gametest.ExampleServerGameTest"],
-    "fabric-client-gametest": ["com.payangar.amialone.gametest.ExampleClientGameTest"]
+    "fabric-gametest": [
+      "com.payangar.amialone.gametest.ExampleServerGameTest"
+    ],
+    "fabric-client-gametest": [
+      "com.payangar.amialone.gametest.ExampleClientGameTest",
+      "com.payangar.amialone.gametest.SpikeClientGameTest"
+    ]
   },
   "depends": {
     "fabric-api": "*"
