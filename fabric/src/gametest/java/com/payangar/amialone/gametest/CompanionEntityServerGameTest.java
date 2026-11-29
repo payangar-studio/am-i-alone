@@ -3,6 +3,7 @@ package com.payangar.amialone.gametest;
 import com.payangar.amialone.companion.Companion;
 import com.payangar.amialone.companion.CompanionInventory;
 import com.payangar.amialone.companion.Companions;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -36,6 +38,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -138,6 +142,34 @@ public class CompanionEntityServerGameTest {
             }
         });
         helper.assertValueEqual(pairing.size(), 0, "data packets when a client starts tracking it");
+        helper.succeed();
+    }
+
+    /**
+     * Finalized, it is right-handed even when {@code Mob}'s roll makes it left-handed, as it is on
+     * every client: the random here always rolls under the 5%.
+     */
+    @GameTest
+    public void isNeverLeftHandedOnceFinalized(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
+        RandomSource leftHanded = new SingleThreadedRandomSource(0L) {
+            @Override
+            public float nextFloat() {
+                return 0.0F;
+            }
+        };
+        ServerLevelAccessor rolling = (ServerLevelAccessor) Proxy.newProxyInstance(
+                ServerLevelAccessor.class.getClassLoader(),
+                new Class<?>[] {ServerLevelAccessor.class},
+                (proxy, method, args) -> method.getName().equals("getRandom") && method.getParameterCount() == 0
+                        ? leftHanded
+                        : method.invoke(level, args));
+
+        companion.finalizeSpawn(
+                rolling, level.getCurrentDifficultyAt(companion.blockPosition()), EntitySpawnReason.COMMAND, null);
+
+        helper.assertTrue(!companion.isLeftHanded(), "a finalized companion is left-handed");
         helper.succeed();
     }
 
