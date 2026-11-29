@@ -18,7 +18,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 
@@ -32,18 +34,18 @@ public final class Companions {
      * What a client builds for a companion, set by the client entrypoint, as vanilla does for the
      * Mannequin: a client player, so the player renderer and the animation mods take it.
      */
-    public static EntityType.EntityFactory<Avatar> clientFactory;
+    public static EntityType.EntityFactory<LivingEntity> clientFactory;
 
     public static final ResourceKey<EntityType<?>> TYPE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("companion"));
 
     /**
-     * Declared as {@code EntityType<Avatar>}: its factory returns a {@link Companion} on the server
-     * and a client player on the client, two subclasses of {@code Avatar}.
+     * Declared as {@code EntityType<LivingEntity>}, the closest class both sides share: its factory
+     * returns a {@link Companion}, a mob, on the server and a client player on the client.
      */
-    public static final EntityType<Avatar> TYPE = Registry.register(
+    public static final EntityType<LivingEntity> TYPE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE,
             TYPE_KEY,
-            EntityType.Builder.<Avatar>of(Companions::create, MobCategory.MISC)
+            EntityType.Builder.<LivingEntity>of(Companions::create, MobCategory.MISC)
                     .sized(0.6F, 1.8F)
                     .eyeHeight(Avatar.DEFAULT_EYE_HEIGHT)
                     .vehicleAttachment(Avatar.DEFAULT_VEHICLE_ATTACHMENT)
@@ -90,11 +92,11 @@ public final class Companions {
 
     /** Called once when the mod loads. */
     public static void register() {
-        // A player's attack, which vanilla gives no other living entity: its primary weapon's
-        // modifiers apply to it.
+        // A mob's, for its pathfinding, and a player's attack, which vanilla gives no other living
+        // entity: its primary weapon's modifiers apply to it.
         FabricDefaultAttributeRegistry.register(
                 TYPE,
-                LivingEntity.createLivingAttributes()
+                Mob.createMobAttributes()
                         .add(Attributes.ATTACK_DAMAGE, 1.0)
                         .add(Attributes.ATTACK_SPEED));
         DynamicRegistries.registerSynced(CompanionSkin.REGISTRY, CompanionSkin.CODEC);
@@ -104,10 +106,19 @@ public final class Companions {
         PayloadTypeRegistry.clientboundPlay().register(CompanionAttributeValues.TYPE, CompanionAttributeValues.STREAM_CODEC);
     }
 
-    private static Avatar create(EntityType<Avatar> type, Level level) {
+    private static LivingEntity create(EntityType<LivingEntity> type, Level level) {
         return level.isClientSide() && clientFactory != null
                 ? clientFactory.create(type, level)
-                : new Companion(type, level);
+                : createOnServer(type, level);
+    }
+
+    /**
+     * A {@link Companion} of the shared type: it is declared for {@code LivingEntity}, so the cast
+     * to a mob's type is the factory's to make.
+     */
+    @SuppressWarnings("unchecked")
+    public static Companion createOnServer(EntityType<LivingEntity> type, Level level) {
+        return new Companion((EntityType<? extends PathfinderMob>) (EntityType<?>) type, level);
     }
 
     private static Identifier id(String path) {

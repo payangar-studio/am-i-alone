@@ -1,10 +1,12 @@
 package com.payangar.amialone.companion;
 
+import com.google.common.collect.ImmutableMap;
 import com.payangar.amialone.CommonEntrypoint;
 import com.payangar.amialone.debug.Debug;
-import java.util.Arrays;
+import com.payangar.amialone.mixin.SynchedEntityDataAccessor;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -14,6 +16,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundRemoveMobEffectPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
@@ -27,9 +30,15 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.world.entity.EntityAttachments;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ReputationEventHandler;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.SlotAccess;
@@ -42,9 +51,7 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -57,11 +64,13 @@ import net.minecraft.world.scores.Team;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A companion on the server: a player-shaped entity that is not a player, saved with its chunk.
- * Clients build it as a player ({@code ClientCompanion}), so the player animation mods animate it.
+ * A companion on the server: a mob shaped as a player, saved with its chunk. It is a {@code
+ * PathfinderMob} so that vanilla's movement can drive it, and it never despawns. Clients build it
+ * as a player ({@code ClientCompanion}), so the player animation mods animate it.
  *
  * <p>It declares no synched data: any would take an id the client player uses for its own data.
- * Its identity travels as the {@link Companions#IDENTITY} attachment instead.
+ * The data {@code Mob} declares never reaches a client either ({@link #sharedWithClients}). Its
+ * identity travels as the {@link Companions#IDENTITY} attachment instead.
  *
  * <p>It carries a {@link CompanionInventory} and wears armor in vanilla's equipment slots. It is not
  * a vanilla {@code Container}, so hoppers leave it alone. Its primary designated weapon applies its
@@ -73,7 +82,7 @@ import org.jspecify.annotations.Nullable;
  * daily forgetting. A mod changing those vanilla pieces changes the companions too. One event is
  * its own: a player who heals it gets a minor positive rumour, +1 for each half heart restored.
  */
-public class Companion extends Avatar implements ReputationEventHandler {
+public class Companion extends PathfinderMob implements ReputationEventHandler {
     private static final String INVENTORY_KEY = CommonEntrypoint.MOD_ID + ":inventory";
     private static final String GOSSIPS_KEY = CommonEntrypoint.MOD_ID + ":gossips";
     private static final String GOSSIP_DECAY_KEY = CommonEntrypoint.MOD_ID + ":last_gossip_decay";
@@ -83,9 +92,30 @@ public class Companion extends Avatar implements ReputationEventHandler {
     private static final long GOSSIP_COOLDOWN = 1200L;
     /** Witnesses of a death, as a villager's: the range of its nearest visible entities. */
     private static final double WITNESS_RANGE = 16.0;
-    private static final byte ALL_LAYERS = (byte) Arrays.stream(PlayerModelPart.values())
-            .mapToInt(PlayerModelPart::getMask)
-            .reduce(0, (a, b) -> a | b);
+    /**
+     * The synched data ids a client companion, a client player, shares with it: those of {@code
+     * Entity} and {@code LivingEntity}, read from vanilla's numbering. From there on, {@code Mob}'s
+     * data and {@code Avatar}'s differ.
+     */
+    public static final int SHARED_DATA_IDS =
+            SynchedEntityDataAccessor.am_i_alone$idRegistry().getCount(LivingEntity.class);
+    /** A player's size in each pose, as {@code Avatar.POSES}, which is protected there. */
+    private static final EntityDimensions STANDING_DIMENSIONS = EntityDimensions.scalable(0.6F, 1.8F)
+            .withEyeHeight(Avatar.DEFAULT_EYE_HEIGHT)
+            .withAttachments(EntityAttachments.builder()
+                    .attach(EntityAttachment.VEHICLE, Avatar.DEFAULT_VEHICLE_ATTACHMENT));
+    private static final Map<Pose, EntityDimensions> POSES = ImmutableMap.<Pose, EntityDimensions>builder()
+            .put(Pose.STANDING, STANDING_DIMENSIONS)
+            .put(Pose.SLEEPING, SLEEPING_DIMENSIONS)
+            .put(Pose.FALL_FLYING, EntityDimensions.scalable(0.6F, Avatar.SWIMMING_BB_HEIGHT).withEyeHeight(0.4F))
+            .put(Pose.SWIMMING, EntityDimensions.scalable(0.6F, Avatar.SWIMMING_BB_HEIGHT).withEyeHeight(0.4F))
+            .put(Pose.SPIN_ATTACK, EntityDimensions.scalable(0.6F, Avatar.SWIMMING_BB_HEIGHT).withEyeHeight(0.4F))
+            .put(Pose.CROUCHING, EntityDimensions.scalable(0.6F, 1.5F)
+                    .withEyeHeight(1.27F)
+                    .withAttachments(EntityAttachments.builder()
+                            .attach(EntityAttachment.VEHICLE, Avatar.DEFAULT_VEHICLE_ATTACHMENT)))
+            .put(Pose.DYING, EntityDimensions.fixed(0.2F, 0.2F).withEyeHeight(Avatar.DEFAULT_EYE_HEIGHT))
+            .build();
 
     private final CompanionInventory inventory = new CompanionInventory();
     /** The primary weapon whose modifiers are applied; empty while none are. */
@@ -101,10 +131,8 @@ public class Companion extends Avatar implements ReputationEventHandler {
     /** The health each player restored that is not yet a rumour: a fraction, or a first half heart alone. */
     private final Map<UUID, Float> healthRestored = new HashMap<>();
 
-    public Companion(EntityType<? extends Avatar> type, Level level) {
+    public Companion(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
-        // The skin layers (hat, jacket, sleeves, trousers), hidden by the default 0.
-        entityData.set(DATA_PLAYER_MODE_CUSTOMISATION, ALL_LAYERS);
         // Drawn before the entity enters a world, so its spawn reaches clients with it. A
         // companion loaded from its chunk then replaces it with its saved one.
         if (!level.isClientSide()) {
@@ -307,10 +335,59 @@ public class Companion extends Avatar implements ReputationEventHandler {
                 .isPresent();
     }
 
+    /**
+     * {@code values}, the synched data the server is about to send for {@code entity}, without
+     * what a client companion cannot read when {@code entity} is a companion: every id from {@link
+     * #SHARED_DATA_IDS} on, which a client player numbers as its own data. Called on both paths
+     * that send synched data, by the mod's mixin on {@code ServerEntity}.
+     */
+    public static @Nullable List<SynchedEntityData.DataValue<?>> sharedWithClients(
+            Entity entity, @Nullable List<SynchedEntityData.DataValue<?>> values) {
+        if (!(entity instanceof Companion) || values == null) {
+            return values;
+        }
+        return values.stream().filter(value -> value.id() < SHARED_DATA_IDS).toList();
+    }
+
+    /** Never despawns: declared by the class, since a save written without the flag loads without it. */
     @Override
-    public ResolvableProfile getProfile() {
-        // No player profile: the skin comes from the identity.
-        return ResolvableProfile.Static.EMPTY;
+    public boolean requiresCustomPersistence() {
+        return true;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distanceSquared) {
+        return false;
+    }
+
+    /**
+     * Nothing beyond {@link #dropEquipment}, which drops everything intact: {@code Mob}'s part would
+     * drop each equipment slot by its drop chance, damaged. {@code LivingEntity}'s part is empty.
+     */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {}
+
+    /** No lead, as before it was a {@code Mob}, until leads are decided. */
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    /** A dispenser equips it with armor, as any living entity that is not a mob. */
+    @Override
+    protected boolean canDispenserEquipIntoSlot(EquipmentSlot slot) {
+        return true;
+    }
+
+    /** Right-handed, as its client player: {@code Mob}'s left-handed flag never reaches clients. */
+    @Override
+    public HumanoidArm getMainArm() {
+        return HumanoidArm.RIGHT;
+    }
+
+    @Override
+    public EntityDimensions getDefaultDimensions(Pose pose) {
+        return POSES.getOrDefault(pose, STANDING_DIMENSIONS);
     }
 
     /** A name tag's name, otherwise the drawn name, as for a player. */
