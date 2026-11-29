@@ -125,8 +125,9 @@ Decision: the gestures, whatever the player holds:
 | Sneak and right-click | The held item acts as on any entity (a name tag renames it, a splash potion is thrown) |
 | Right-click with the companion debug stick in the clicking hand, as an operator | Opens the screen with the Debug tab, whoever owns the companion; for anyone else, or in the other hand, the stick is any item |
 
-Fact: a companion cannot be leashed, as a villager: only entities that are
-`Leashable` can (`Mob.java:100`), and a companion is not a `Mob`.
+Decision: a companion cannot be leashed. As a `Mob` it is `Leashable`
+(`Mob.java:100`); it refuses a lead (`canBeLeashed` answers false) until leads
+are decided (`01-entity.md`).
 
 Until a player recruits it (`../ownership/01-recruitment.md`), a companion
 has no owner, so only the debug stick opens its screen.

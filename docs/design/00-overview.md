@@ -36,7 +36,7 @@ server, and what crosses between them).
 
 | Word | Meaning |
 |---|---|
-| Companion | A character of the mod, owned or not: one ordinary entity on the server, with a name, a skin, an owner, a mode, a home and a memory. |
+| Companion | A character of the mod, owned or not: one entity on the server, a vanilla `PathfinderMob`, and a player on the client, with a name, a skin, an owner, a mode, a home and a memory. |
 | Companion ticket | A chunk ticket of the mod's own type, which a companion places where it stands while it follows its owner: the world around it lives as around a player. |
 | Facade | What a client sees of a companion: a remote player, which the player animation mods animate. |
 | Owner | The player a companion belongs to. A companion may have none. |
@@ -56,6 +56,8 @@ server, and what crosses between them).
 | `Player`, `ServerPlayer` | Vanilla's class of every player, and its server version for a connected player. |
 | `RemotePlayer` | The class a client uses for the other players it sees. |
 | Mannequin, `Avatar` | Vanilla's player-shaped decoration entity, and `Avatar`, the class it shares with players: a player-shaped entity that is not a player. |
+| `Mob`, `PathfinderMob` | Vanilla's class of creatures with an AI, and its subclass for those that find paths: navigation, move, look and jump controls. |
+| Synched data | Vanilla's values of an entity that the server sends to the clients that see it, numbered per class. |
 | Brain | Vanilla's AI system (villagers, piglins, warden): memories, sensors, activities. |
 | Global attachment | Data that Fabric API keeps for the whole server and saves with the world. |
 | Synced attachment | Data that Fabric API attaches to an entity and sends to the clients that see it. |
@@ -75,6 +77,9 @@ where possible. Taken from the modpack grimoire-et-sortileges.
 | Death Locator | Marks where a player died; not checked on a companion | `companion/06-death.md` |
 | Overflowing Bars, Colorful Hearts (not in the pack) | Change how the HUD draws hearts and armor; not on the companion's bars. An adapter for Overflowing Bars comes later | `companion/08-screen.md` |
 | Grave mods (none in the pack) | Keep only players: a companion's items stay on the ground | `companion/07-inventory.md` |
+| My Nether's Delight (Poaching) | Captures a `Mob`'s death drops; not a companion's, which take another path | `companion/01-entity.md` |
+| Better Horses | Its cart neutralises a `Mob` passenger's attacks and unloads it on a sneak-click; to decide | `companion/01-entity.md` |
+| Naturalist, Salt's Animal Farm | Rats do not sleep near it; it counts as crowding. Cosmetic | `companion/01-entity.md` |
 
 ## Open questions
 
@@ -87,7 +92,10 @@ where possible. Taken from the modpack grimoire-et-sortileges.
   (`ownership/01-recruitment.md`).
 - Other conditions to recruit, a price that grows with the equipment, the
   other modes (`ownership/00-overview.md`).
-- The motor (`behaviour/00-overview.md`).
+- A companion in a Better Horses cart; a lead, a name tag and a spawn egg on
+  a companion (`companion/01-entity.md`).
+- The movement speed, moving through a portal, hostile mobs and companions
+  (`behaviour/00-overview.md`).
 - Where companions live (`places/00-overview.md`).
 
 ## Blocks, items, config

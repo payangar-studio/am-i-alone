@@ -31,10 +31,11 @@ first shows the default skin and the type's name. A companion loaded from its
 chunk replaces the drawn one with its saved identity.
 
 Fact: they cannot be synched data of the companion. Any data the companion
-declared would take id 17 or more (`ClassTreeIdRegistry.java:32`), which the
-client's `ClientCompanion` uses for `Player`'s own data
-(`Player.java:135-140`); a serializer that does not match makes the client fail
-(`SynchedEntityData.java:119`).
+declared would take id 16 or more (`ClassTreeIdRegistry.java:32`), which the
+client's `ClientCompanion` uses for `Avatar`'s and `Player`'s own data
+(`Avatar.java:39`, `Player.java:135-140`); a serializer that does not match disconnects the
+client (`SynchedEntityData.java:118-131`), and the server sends no id from 15
+on anyway (`01-entity.md`).
 
 Decision: the skin is a variant, chosen once when the companion is created and
 never changed: the companion holds a reference to one entry of the mod's skins,

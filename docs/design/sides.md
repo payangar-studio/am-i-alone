@@ -10,15 +10,21 @@ client.
 
 | Side | What runs there |
 |---|---|
-| Server | The companions (`Companion`), their Brain, the tickets of following companions, saving |
-| Client | The facade of each companion (`ClientCompanion`), drawn by the player renderer |
+| Server | The companions (`Companion`, a `PathfinderMob`), their Brain and vanilla's movement, the tickets of following companions, saving |
+| Client | The facade of each companion (`ClientCompanion`, a `RemotePlayer`), drawn by the player renderer; its skin layers, main arm and body rotation, which the server does not send |
+
+Decision: the server entity is not what the client shows. Both build from
+the same entity type; they share only the classes up to `LivingEntity`, and
+so only the synched data of those classes, ids 0 to 14
+(`companion/01-entity.md`).
 
 What crosses from the server to the client:
 
 | What | When | What for | Detail |
 |---|---|---|---|
 | Spawn packet, type `am_i_alone:companion` | A companion comes into view | The client builds a `ClientCompanion` | `companion/02-facade.md` |
-| Synched data, ids 0 to 16 (`Entity`, `LivingEntity`, `Avatar`) | Then, and on every change | Health, pose, equipment, main hand, skin layers | `companion/02-facade.md` |
+| Synched data, ids 0 to 14 (`Entity`, `LivingEntity`); from 15 on, filtered out in `ServerEntity` | Then, and on every change | Health, pose, the hand in use | `companion/01-entity.md` |
+| Position, rotation, head rotation, velocity (vanilla's entity tracking) | Then, and while it moves | The facade moves and looks where the companion does; the client computes its body rotation | `companion/02-facade.md` |
 | Identity (synced attachment) | Then, and on every change | Name and skin variant on the facade | `companion/04-identity.md` |
 | Skin variants (registry) | When a client joins | The textures a skin variant names | `companion/04-identity.md` |
 | Equipment (`ClientboundSetEquipmentPacket`) | When it comes into view, and on every change | Its armor on the facade | `companion/07-inventory.md` |

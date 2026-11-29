@@ -44,19 +44,22 @@ one, each through a vanilla mechanism the mod drives itself (its own chunk
 ticket, the death message vanilla builds, broadcast with vanilla's
 functions...), and never by taking a player's behaviour as a whole.
 
-A companion is one ordinary entity on the server, which clients build as a
-player. When it follows its owner, it places a chunk ticket of the mod's own
-type where it stands, and the world around it lives as around a player.
+A companion is one entity on the server, a vanilla `PathfinderMob` that moves
+with vanilla's own movement, which clients build as a player. When it follows
+its owner, it places a chunk ticket of the mod's own type where it stands, and
+the world around it lives as around a player.
 
 | Class | What it is |
 |---|---|
-| `Companion` | The companion on the server: an entity extending `Avatar`, vanilla's player-shaped entity that is not a player (the Mannequin's class), saved with its chunk |
+| `Companion` | The companion on the server: an entity extending `PathfinderMob`, the class of vanilla's creatures that find paths, saved with its chunk |
 | `ClientCompanion` | The facade on the client, extending `RemotePlayer`: what the client builds for a companion, so the animation mods see a player |
 | Companion ticket | Not a class: a `TicketType` of the mod, registered like vanilla's, which a following companion places and moves with it |
 
-Decision: no mixin. Every piece goes through a vanilla or Fabric API. One may
-come later for despawning around a companion far from any player
-(`03-loading.md`).
+Decision: a mixin only where no vanilla or Fabric API reaches, each surgical
+and with its reason written: on `ServerEntity`, to keep a companion's `Mob`
+data from reaching clients (`01-entity.md`), and on `HealOrHarmMobEffect`, to
+credit a thrown heal (`../ownership/02-reputation.md`). One may come later for
+despawning around a companion far from any player (`03-loading.md`).
 
 Until the other features exist, commands stand in for them: vanilla's
 `/summon am_i_alone:companion` creates a companion (where the places will), and
@@ -67,7 +70,7 @@ Sub-pages:
 
 | Page | What it answers |
 |---|---|
-| `01-entity.md` The entity | What the companion is on the server, and why `Avatar` |
+| `01-entity.md` The entity | What the companion is on the server, why a `PathfinderMob`, and what keeps its `Mob` data and defaults out of the way |
 | `02-facade.md` Client facade | What a client builds for a companion, why the mods animate it, why it is not in Tab |
 | `03-loading.md` World loading | How a following companion keeps the world alive like a player, and what a player brings that it does not |
 | `04-identity.md` Identity, names and skins | Its name, its UUID, its skin variant, and how the client learns them |

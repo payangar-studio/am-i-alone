@@ -25,21 +25,59 @@ companion comes into view:
    type with its factory (`ClientPacketListener.java:605-614`): the factory of
    the companion type returns a `ClientCompanion`, as vanilla's Mannequin
    factory returns a `ClientMannequin` on the client.
-3. The server sends the companion's synched data and its identity (a synced
-   attachment, `04-identity.md`).
+3. The server sends the companion's synched data, ids 0 to 14 only
+   (`01-entity.md`), and its identity (a synced attachment, `04-identity.md`).
 4. Vanilla draws any `AbstractClientPlayer` with the player renderer
    (`EntityRenderDispatcher.java:92`): the companion gets the same renderer as
    real players, with the animation mods' hooks on it. It joins the client's
    list of players (`ClientLevel.java:1286`), which those mods read.
 
-Fact: the synched data of a server `Companion` fits a client `ClientCompanion`.
-Each class numbers its data after its parent's (`ClassTreeIdRegistry.java:32`):
-`Entity` 0 to 7, `LivingEntity` 8 to 14, `Avatar` 15 and 16, then `Player` 17
-to 20 (absorption, score, shoulder parrots), which the client alone has. The
-server sends only 0 to 16, with the same serializers on both sides; the client
-fails only on a serializer that does not match
-(`SynchedEntityData.java:119`), and keeps its defaults for 17 to 20 (no
+Fact: each class numbers its synched data after its parent's
+(`ClassTreeIdRegistry.java:32`). A server `Companion` (a `PathfinderMob`) and
+a client `ClientCompanion` (a `RemotePlayer`) share `Entity` (0 to 7) and
+`LivingEntity` (8 to 14); from 15 on they differ: `Mob`'s flags on the server,
+`Avatar`'s main arm and skin layers (15, 16) and `Player`'s data (17 to 20) on
+the client. The server sends only 0 to 14, filtered in `ServerEntity`
+(`01-entity.md`); the client keeps its defaults for 15 to 20 (right arm, no
 absorption, no parrots), which is right for a companion.
+
+Decision: the client sets the skin layers byte (hat, jacket, sleeves,
+trousers) itself, in `ClientCompanion`'s constructor, as the Mannequin does in
+its own (`Mannequin.java:61`); its default, 0, would hide them
+(`AvatarRenderer.java:164-170`). The server does not have that data.
+
+Decision: the main arm is decided on the client: the default, right. Fact
+(prototype on `spike/companion-mob`): a server companion set left-handed
+stays right-handed on the client, since its flag never crosses.
+
+### Body rotation
+
+Fact, read in the 26.3 code: a server mob that looks at something while
+standing turns only its head (`LookControl`, `BodyRotationControl`), and its
+body rotation (`yBodyRot`) is never sent. A `RemotePlayer` computes its body
+from `yRot` (`LivingEntity.tickHeadTurn`, `LivingEntity.java:2778-2795`,
+`2995-3003`), so a companion's head could end up 180° off its body. Vanilla's
+mobs compute their body on the client with `BodyRotationControl.clientTick`
+(`Mob.tickHeadTurn`, `Mob.java:358-360`).
+
+Decision: `ClientCompanion` overrides `tickHeadTurn` with the logic of
+`BodyRotationControl.clientTick`, with a mob's maximum head yaw of 75°:
+
+1. Moving: the body faces the movement, and the head stays within 75° of it.
+2. Standing, once the head has turned more than 15°: the body turns so the
+   head stays within 75° of it.
+3. Standing with the head still for 10 ticks: the body turns towards the head
+   over the next 10 ticks.
+
+It holds from the first tick after the client builds the companion from its
+spawn packet.
+
+Fact (prototype on `spike/companion-mob`): standing, the body follows the
+head, with no snap when a client tracks the companion again; walking is
+smooth, with no jitter from the velocity packets
+(`RemotePlayer.lerpMotion` only sets `deltaMovement`). A standing companion
+shows a `deltaMovement.y` of -0.078 on the client, since its type tracks
+deltas where the player type does not; no visible effect in game.
 
 Decision: `ClientCompanion` overrides what a client player reads from a profile
 it does not have:
@@ -79,6 +117,11 @@ animate a client companion built as a `RemotePlayer`. ETF and EMF Compat were
 loaded but not checked one by one. Better Combat animates an attack, but only
 starts one from a real client's key press: making a companion attack will take
 code of ours.
+
+Fact (prototype on branch `spike/companion-mob`): with the server companion a
+`PathfinderMob`, the facade is still animated, checked by hand with Fresh
+Animations and its Player Extension, Not Enough Animations, Touch'n Motion,
+Better Combat, the Player Animation Library, EMF and ETF.
 
 Fact, read in Better Combat 3.2.2: the pose of a held weapon at rest, for a
 player seen by another client, comes from two attachments Better Combat sets on

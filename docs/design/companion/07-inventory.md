@@ -103,7 +103,9 @@ Decision: the drop at death overrides `dropEquipment`, empty for a living
 entity (`LivingEntity.java:1515-1516`): it destroys the items with the curse of
 vanishing, then drops the container and the equipment, as `Player.dropEquipment`
 does without its `keepInventory` check (`Player.java:553-568`). It runs inside
-vanilla's `dropAllDeathLoot`.
+vanilla's `dropAllDeathLoot`. `Mob`'s own drop of its equipment, by drop
+chance, is overridden so it never runs (`01-entity.md`): every item goes
+through this drop, added to the world with `addFreshEntity`.
 
 ### The inventory screen
 
@@ -142,6 +144,8 @@ itself with the same steps, without the name tag.
 
 Decision: the menu stays valid while the companion is alive and the player
 within 4 blocks of reach, as the horse's (`AbstractMountInventoryMenu.java:27-32`).
+A companion that walks away closes it, so it stops while a player interacts
+with it (`../behaviour/00-overview.md`).
 Fact: the server drops a click on an invalid menu
 (`ServerGamePacketListenerImpl.java:1979-2012`) and closes it at the player's
 next tick (`ServerPlayer.java:589-593`). Each case it covers:
