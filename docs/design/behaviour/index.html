@@ -110,12 +110,36 @@
 <h1>Behaviour</h1>
 <div class="kind">Not designed yet</div>
 <h2 class="part"><span class="ptag game">In game</span></h2><p>What a companion does on its own, according to its mode: follow its owner, stay, wander, stay around its home, and behaviours that depend on what it is doing.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion stops while a player interacts with it. Its screen stays open only while the player is within reach (<a href="../companion/inventory.html">Inventory</a>), and a companion that walks away closes it (seen on the prototype).</div>
 <h2 class="part"><span class="ptag build">How it is built</span></h2><p>What is known, at the macro level:</p>
-<ul class="map">
+<figure><svg viewBox="0 0 680 230" role="img"><title>From the Brain's intentions to vanilla's movement</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-todo" x="20" y="40" width="180" height="110" rx="8"/>
+<text x="110" y="66" text-anchor="middle" class="title">Brain</text>
+<text x="110" y="88" text-anchor="middle" class="small">memories, sensors,</text>
+<text x="110" y="104" text-anchor="middle" class="small">activities: walk target,</text>
+<text x="110" y="120" text-anchor="middle" class="small">look target</text>
+<circle class="dot" cx="36" cy="56" r="10"/><text x="36" y="60" text-anchor="middle" class="mark">1</text>
+<rect class="box-plain" x="250" y="40" width="180" height="110" rx="8"/>
+<text x="340" y="66" text-anchor="middle" class="title">Brain sinks</text>
+<text x="340" y="88" text-anchor="middle" class="small">MoveToTargetSink,</text>
+<text x="340" y="104" text-anchor="middle" class="small">LookAtTargetSink</text>
+<circle class="dot" cx="266" cy="56" r="10"/><text x="266" y="60" text-anchor="middle" class="mark">2</text>
+<rect class="box-core" x="480" y="40" width="180" height="110" rx="8"/>
+<text x="570" y="66" text-anchor="middle" class="title">Motor (vanilla's)</text>
+<text x="570" y="88" text-anchor="middle" class="small">navigation, move, look</text>
+<text x="570" y="104" text-anchor="middle" class="small">and jump controls</text>
+<circle class="dot" cx="496" cy="56" r="10"/><text x="496" y="60" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M200,95 L248,95" marker-end="url(#a)"/>
+<path class="line" d="M430,95 L478,95" marker-end="url(#a)"/>
+<text x="340" y="190" text-anchor="middle" class="small">every box from 2 on is typed Mob or PathfinderMob, and works on the companion as it is</text>
+</svg><figcaption>Dashed: not designed yet.</figcaption></figure>
+<ol class="legend">
 <li><strong>The Brain</strong>: vanilla's AI system of villagers and piglins (memories, sensors, activities). It accepts any living entity, a companion included. Vanilla already has a memory for a home (<code>MemoryModuleType.HOME</code>) and activities such as idle, work, rest and fight.</li>
-<li><strong>The motor</strong>: turns the Brain's intentions (go there, look at that) into movement (move, jump, turn). Vanilla's pathfinding requires a <code>Mob</code>, and a companion is not one (<a href="../companion/entity.html">The entity</a>); some movement behaviours of vanilla are <code>Mob</code>-only too.</li>
-</ul>
-<div class="stmt is-question"><span class="tag question">Question</span>Designed with the first behaviour that moves (follow): the motor; moving a following companion to another dimension, an ordinary entity, with its ticket moved to the new dimension.</div>
+<li>The Brain behaviours that turn its targets into orders for the motor: <code>MoveToTargetSink</code> and <code>LookAtTargetSink</code>.</li>
+<li><strong>The motor</strong> turns those orders into movement (move, jump, turn).</li>
+</ol>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The motor is vanilla's own, since the companion is a <code>PathfinderMob</code> (<a href="../companion/entity.html">The entity</a>): its navigation, its move, look and jump controls, and the random positions (<code>LandRandomPos</code>, <code>DefaultRandomPos</code>). The Brain sinks work on it as they are.</div>
+<div class="stmt is-question"><span class="tag question">Question</span>Designed with the first behaviour that moves (follow): its movement speed, since the living entity's default, 0.7, makes it walk about three times as fast as a zombie (0.23, seen on the prototype); moving a following companion to another dimension, an ordinary entity, with its ticket moved to the new dimension.</div>
 <div class="stmt is-question"><span class="tag question">Question</span>Whether hostile mobs attack a companion: vanilla's hostile mobs aim at players, which a companion is not on the server (inferred, not checked).</div>
 </main>
 </div>
