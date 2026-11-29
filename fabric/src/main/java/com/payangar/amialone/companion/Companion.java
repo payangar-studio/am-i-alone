@@ -338,15 +338,18 @@ public class Companion extends PathfinderMob implements ReputationEventHandler {
     /**
      * {@code values}, the synched data the server is about to send for {@code entity}, without
      * what a client companion cannot read when {@code entity} is a companion: every id from {@link
-     * #SHARED_DATA_IDS} on, which a client player numbers as its own data. Called on both paths
-     * that send synched data, by the mod's mixin on {@code ServerEntity}.
+     * #SHARED_DATA_IDS} on, which a client player numbers as its own data. Null when nothing is
+     * left, so that no empty packet is sent. Called on the lists both data packets are built from,
+     * by the mod's mixin on {@code ServerEntity}.
      */
     public static @Nullable List<SynchedEntityData.DataValue<?>> sharedWithClients(
             Entity entity, @Nullable List<SynchedEntityData.DataValue<?>> values) {
         if (!(entity instanceof Companion) || values == null) {
             return values;
         }
-        return values.stream().filter(value -> value.id() < SHARED_DATA_IDS).toList();
+        List<SynchedEntityData.DataValue<?>> shared =
+                values.stream().filter(value -> value.id() < SHARED_DATA_IDS).toList();
+        return shared.isEmpty() ? null : shared;
     }
 
     /** Never despawns: declared by the class, since a save written without the flag loads without it. */

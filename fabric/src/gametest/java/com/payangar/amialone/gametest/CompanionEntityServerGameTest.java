@@ -96,6 +96,52 @@ public class CompanionEntityServerGameTest {
     }
 
     /**
+     * A change to {@code Mob}'s data alone sends no data packet at all: without its entries,
+     * nothing is left to send, and an empty packet would still go to every client that sees it.
+     */
+    @GameTest
+    public void sendsNoDataPacketForAMobChangeAlone(GameTestHelper helper) {
+        Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
+        List<ClientboundSetEntityDataPacket> dirty = new ArrayList<>();
+        ServerEntity tracked = new ServerEntity(
+                helper.getLevel(), companion, UpdateInterval.periodic(2), true, new CapturingSynchronizer(dirty));
+        companion.getEntityData().packDirty();
+
+        companion.setAggressive(true);
+        helper.assertTrue(companion.getEntityData().isDirty(), "the change left nothing to send");
+        tracked.sendChanges();
+
+        helper.assertValueEqual(dirty.size(), 0, "data packets of the update");
+        helper.assertTrue(!companion.getEntityData().isDirty(), "the change is still waiting to be sent");
+        helper.succeed();
+    }
+
+    /**
+     * A companion whose only data set apart from its defaults is {@code Mob}'s sends no data packet
+     * when a client starts tracking it.
+     */
+    @GameTest
+    public void sendsNoPairingDataPacketForMobDataAlone(GameTestHelper helper) {
+        Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
+        // Its health is the only other value away from its default.
+        companion.setHealth(1.0F);
+        companion.setAggressive(true);
+        Map<Integer, Object> set = values(companion.getEntityData().getNonDefaultValues());
+        helper.assertValueEqual(set.keySet(), Set.of(Companion.SHARED_DATA_IDS), "ids set apart from their defaults");
+        ServerEntity tracked = new ServerEntity(
+                helper.getLevel(), companion, UpdateInterval.periodic(2), true, new CapturingSynchronizer(new ArrayList<>()));
+
+        List<ClientboundSetEntityDataPacket> pairing = new ArrayList<>();
+        tracked.sendPairingData(null, packet -> {
+            if (packet instanceof ClientboundSetEntityDataPacket data) {
+                pairing.add(data);
+            }
+        });
+        helper.assertValueEqual(pairing.size(), 0, "data packets when a client starts tracking it");
+        helper.succeed();
+    }
+
+    /**
      * 150 blocks from the only player, beyond the 128 at which a mob despawns at once, the
      * companion stays where a zombie does not. Neither is marked persistent: the companion is by
      * its class. Its own batch, at normal difficulty: no other test's player comes near, and the
