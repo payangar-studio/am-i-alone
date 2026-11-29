@@ -81,20 +81,24 @@ Attributes come from the shared type, and `FOLLOW_RANGE` is not syncable.
 
 Decision: the companion declares no synched data of its own, and the server
 never sends a companion's id 15 or above. One mixin on `ServerEntity` removes,
-for a companion, every synched data entry from id 15 on from both packets that
-carry them: the pairing packet, when a client starts tracking it, and the
-dirty values packet, on each change. The limit is `LivingEntity`'s last id plus
-one, read from vanilla rather than written as 15.
+for a companion, every synched data entry from id 15 on from the lists both
+packets that carry them are built from: the non-default values kept for the
+pairing packet, when a client starts tracking it (`getNonDefaultValues`), and
+the dirty values of each change (`packDirty`). A list left empty becomes null,
+for which vanilla sends no packet: a change to `Mob`'s data alone sends
+nothing. The limit is `LivingEntity`'s last id plus one, read from vanilla
+rather than written as 15.
 
 Why a mixin: it closes the whole family of disconnections in one place:
 vanilla's flags, those of later versions, and data another mod would add to
-`Mob` or `PathfinderMob`. It is surgical: one class, two calls, entries
-removed only for a companion.
+`Mob` or `PathfinderMob`. It is surgical: one class, the three calls in
+`ServerEntity` that read those lists, entries removed only for a companion.
 
 Decision: a test fails if the filter stops applying: a companion with
 left-handed, aggressive and no AI set, seen by a client of a dedicated
-server, keeps the client connected. The mixin requires both of its injection
-points, so a version that moves them fails at launch.
+server, keeps the client connected; a change to `Mob`'s data alone, and a
+companion with only `Mob`'s data set, send no data packet. The mixin requires
+its three injection points, so a version that moves them fails at launch.
 
 Decision: the client decides for itself what it needs from ids 15 and 16:
 the skin layers are set in `ClientCompanion`'s constructor, and the main arm is
@@ -112,6 +116,7 @@ design. `Companion` neutralises each of them.
 | A lead (`Mob` is `Leashable`, `Mob.java:100`; `canBeLeashed` answers true for anything that is not an `Enemy`, `Mob.java:1279`) | A sneaking player could leash it | Refused (`canBeLeashed` answers false) until leads are decided |
 | Name tag and spawn egg (`Mob.interact`, `Mob.java:1142-1163`) | A spawn egg of its type would spawn an offspring | The companion answers the click itself and passes it on only for a sneaking player (`08-screen.md`); no spawn egg exists for its type |
 | One size for every pose (`Avatar.POSES` is protected, `Avatar.java:24`) | Standing height while crouching, swimming, gliding or sleeping | `Avatar.POSES` copied into `Companion` |
+| Left-handed for 5% at spawn (`Mob.finalizeSpawn`, `Mob.java:1085`) | Saved as `LeftHanded` (`Mob.java:381`) while it is right-handed everywhere: `getMainArm` answers right, as its client player | Cleared after `Mob`'s `finalizeSpawn` |
 | Attributes (`Mob.createMobAttributes`) | Missing `FOLLOW_RANGE`, which pathfinding reads | Registered (above) |
 
 Question: whether a companion takes a lead, and how a name tag and a spawn
@@ -166,8 +171,8 @@ Fact (same prototype): what it showed that the design must take in:
 
 | Risk | Consequence | Mitigation | Residual |
 |---|---|---|---|
-| A value from id 15 on reaches a client: a vanilla flag, a later version's data, a mod's data on `Mob` | The client is disconnected | The `ServerEntity` filter on both packets; the test with every flag set | A path that sends synched data outside `ServerEntity` (none known) |
-| A port moves the filter's injection points | The filter is gone, and disconnections come back | The mixin requires both points: launch fails; the test fails | None |
+| A value from id 15 on reaches a client: a vanilla flag, a later version's data, a mod's data on `Mob` | The client is disconnected | The `ServerEntity` filter on the lists both packets are built from; the test with every flag set | A path that sends synched data outside `ServerEntity` (none known) |
+| A port moves the filter's injection points | The filter is gone, and disconnections come back | The mixin requires its three points: launch fails; the test fails | None |
 | A port adds data to `Entity` or `LivingEntity` | Ids shift on both sides; a fixed limit would cut the new shared value or let `Mob`'s through | The limit is read from `LivingEntity`'s last id | None |
 | The body stays on `yRot` while the head turns | Head up to 180° off the body | `ClientCompanion.tickHeadTurn` as vanilla's mobs (`02-facade.md`) | None seen |
 | Despawning | The companion and its inventory are lost | Persistent by class | None |
