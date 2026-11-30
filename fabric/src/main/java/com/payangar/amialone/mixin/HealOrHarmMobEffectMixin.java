@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Tells a companion who threw the potion of instant health that heals it, so that it thinks
  * better of them. Vanilla heals it directly from here, with the thrower known only to this method:
- * neither the companion nor Fabric API's effect events receive it. The only mixin of the mod;
- * its reason is in the design (ownership, reputation).
+ * neither the companion nor Fabric API's effect events receive it. Its reason is in the design
+ * (ownership, reputation).
  */
 @Mixin(targets = "net.minecraft.world.effect.HealOrHarmMobEffect")
 abstract class HealOrHarmMobEffectMixin {
