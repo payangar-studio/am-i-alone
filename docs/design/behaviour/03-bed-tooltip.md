@@ -52,11 +52,15 @@ server (`01-home.md`). It asks.
 2. It sends `BedOwnerRequest(head)`, then again every second (20 ticks) while
    the crosshair stays on that bed. It sends only when the server has the
    channel (`ClientPlayNetworking.canSend`): on a server without the mod,
-   nothing is sent and nothing shows.
+   nothing is sent and nothing shows. A newly aimed bed is asked about once 7
+   ticks have passed since the last request, whatever its bed: the server's
+   5 ticks (step 3), plus 2 since requests may reach it closer together than
+   they left. Asked at once, a bed aimed at right after another would lose its
+   request and show its owner only a second later.
 3. The server checks the request as vanilla checks a pick-block: the position
    within the player's block reach, plus one block, and loaded
    (`ServerGamePacketListenerImpl.java:704-705`); then that it holds a bed's
-   head. It answers each player at most once every few ticks, and drops the
+   head. It answers each player at most once every 5 ticks, and drops the
    requests in between.
 4. It finds the owner (`01-home.md`) and answers
    `BedOwnerInfo(head, owner)`, the owner optional.
@@ -110,3 +114,27 @@ the hat following the renderer's rule between the type's and the
 profession's hats (`VillagerProfessionLayer.java:62-69`); then the nose's
 front face (2 by 4 at 26,2), centred and 7 pixels down the face, where the
 model puts it (`VillagerModel.java:41`). A screenshot test proves the icon.
+
+Fact: the Fresh Animations resource pack (from the mods to keep working, on
+the home page) moves a villager's eyes, brow and mouth off the head's face,
+to animate them. Its `villager.png` has them removed from the head's front
+face, and its model (`optifine/cem/villager.jem`, parts under `nose/face`)
+draws them from a strip 8 texels wide at u 13 of each villager texture:
+
+| Rows of the texture (v) | What | Row of the face |
+|---|---|---|
+| 19 to 20 | Brow | 4 to 5 |
+| 21 | Pupils | 6, over the whites |
+| 22 | Eyes' whites | 6 |
+| 23 | Mouth | 8 |
+
+Its weaponsmith texture puts its eye patch in that strip too. Without these
+strips, the tooltip showed a face with no eyes.
+
+Decision: the villager's face always draws those strips, for each layer,
+after the heads and before the hats, back to front as the pack's model
+stacks them: whites and mouth, pupils, brow. No check for the pack: the
+region is transparent in every vanilla adult villager texture (base, types,
+professions, levels), so the vanilla face is unchanged, and any pack laid
+out as Fresh Animations gets its features. Checked on a render with the pack
+loaded: the face is then the same, pixel for pixel, as the vanilla one.
