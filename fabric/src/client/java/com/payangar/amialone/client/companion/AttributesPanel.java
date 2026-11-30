@@ -185,8 +185,8 @@ final class AttributesPanel {
     }
 
     /**
-     * An attribute's row, unless the server sent no value or the entry hides it: its value against
-     * the attribute's default, its colour against the entry's threshold or that default.
+     * An attribute's row, unless the server sent no value or the entry hides it: its value and its
+     * colour against the entry's threshold, or else the attribute's default.
      */
     private static @Nullable Row attributeRow(
             CompanionAttribute entry, Holder<Attribute> holder, @Nullable Value value, boolean armed) {
@@ -195,7 +195,7 @@ final class AttributesPanel {
             return null;
         }
         Component name = Component.translatable(attribute.getDescriptionId());
-        double reference = attribute.getDefaultValue();
+        double reference = entry.colourThreshold().orElse(attribute.getDefaultValue());
         return new Row(
                 entry.label().orElse(name),
                 format(entry, value.value(), reference),

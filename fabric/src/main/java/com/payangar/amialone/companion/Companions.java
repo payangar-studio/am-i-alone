@@ -88,15 +88,19 @@ public final class Companions {
             id("recruit"),
             new ExtendedMenuType<>(RecruitMenu::new, RecruitMenu.Opening.STREAM_CODEC));
 
+    /** Its usual movement speed, a villager's ({@code Villager.createAttributes}). */
+    public static final double MOVEMENT_SPEED = 0.5;
+
     private Companions() {}
 
     /** Called once when the mod loads. */
     public static void register() {
-        // A mob's, for its pathfinding, and a player's attack, which vanilla gives no other living
-        // entity: its primary weapon's modifiers apply to it.
+        // A mob's, for its pathfinding, with a villager's speed, and a player's attack, which vanilla
+        // gives no other living entity: its primary weapon's modifiers apply to it.
         FabricDefaultAttributeRegistry.register(
                 TYPE,
                 Mob.createMobAttributes()
+                        .add(Attributes.MOVEMENT_SPEED, MOVEMENT_SPEED)
                         .add(Attributes.ATTACK_DAMAGE, 1.0)
                         .add(Attributes.ATTACK_SPEED));
         DynamicRegistries.registerSynced(CompanionSkin.REGISTRY, CompanionSkin.CODEC);

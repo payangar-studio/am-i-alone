@@ -62,9 +62,9 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
                     && companion.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS)
                     && companion.getArmorValue() == 15);
             // A client builds a companion as a player, whose default speed is not the companion's:
-            // the spawn must bring the companion's.
+            // the spawn must bring the companion's, a villager's.
             double speed = context.computeOnClient(client -> attribute(client, id, Attributes.MOVEMENT_SPEED));
-            check(speed == Attributes.MOVEMENT_SPEED.value().getDefaultValue(), "the client companion's speed is " + speed);
+            check(speed == Companions.MOVEMENT_SPEED, "the client companion's speed is " + speed);
             // Let its position and head settle before the render.
             context.waitTicks(20);
             // Under a test profile (mod.testProfile), other mods change the render: the
@@ -105,7 +105,7 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
                 modify(companion, Attributes.OXYGEN_BONUS, 1.0, AttributeModifier.Operation.ADD_VALUE);
             });
             context.waitFor(client -> sentValue(client, Attributes.KNOCKBACK_RESISTANCE) == 0.4
-                    && Math.abs(sentValue(client, Attributes.MOVEMENT_SPEED) - 0.98) < 1.0E-9
+                    && Math.abs(sentValue(client, Attributes.MOVEMENT_SPEED) - 0.7) < 1.0E-9
                     && sentValue(client, Attributes.SAFE_FALL_DISTANCE) == 2.0
                     && sentValue(client, Attributes.OXYGEN_BONUS) == 1.0);
 
@@ -214,12 +214,14 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
 
     /**
      * A companion three blocks in front of the player, facing them, with a fixed identity, 15
-     * health, iron armor, a sword and a shield as designated weapons, and some storage.
+     * health, iron armor, a sword and a shield as designated weapons, and some storage. Without AI,
+     * so that it stays as placed: its Brain would turn its head to the player and walk away.
      */
     static UUID summonEquipped(ServerPlayer player) {
         ServerLevel level = player.level();
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
         Companion companion = (Companion) Companions.TYPE.create(level, EntitySpawnReason.COMMAND);
+        companion.setNoAi(true);
         companion.setAttached(Companions.IDENTITY, IDENTITY);
         companion.snapTo(player.getX(), player.getY(), player.getZ() + 3.0, 180.0F, 0.0F);
         companion.setYHeadRot(180.0F);

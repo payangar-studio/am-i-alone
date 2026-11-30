@@ -2,6 +2,7 @@ package com.payangar.amialone.companion;
 
 import com.google.common.collect.ImmutableMap;
 import com.payangar.amialone.CommonEntrypoint;
+import com.payangar.amialone.behaviour.CompanionBrain;
 import com.payangar.amialone.debug.Debug;
 import com.payangar.amialone.mixin.SynchedEntityDataAccessor;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -21,6 +23,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.util.profiling.Profiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionResult;
@@ -45,10 +49,14 @@ import net.minecraft.world.entity.ReputationEventHandler;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.gossip.GossipContainer;
 import net.minecraft.world.entity.ai.gossip.GossipType;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.ai.village.ReputationEventType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.schedule.Activity;
@@ -85,6 +93,10 @@ import org.jspecify.annotations.Nullable;
  * hit or when it sees a villager or a companion killed ({@link ReputationEventHandler}), and the
  * daily forgetting. A mod changing those vanilla pieces changes the companions too. One event is
  * its own: a player who heals it gets a minor positive rumour, +1 for each half heart restored.
+ *
+ * <p>It lives as a villager without a job, through a vanilla Brain ({@link CompanionBrain}): it
+ * claims a bed as its home, strolls around it by day and sleeps in it at night. It keeps its bed
+ * until the bed is broken (placed again, it is a new bed), and frees it when it dies.
  */
 public class Companion extends PathfinderMob implements ReputationEventHandler {
     private static final String INVENTORY_KEY = CommonEntrypoint.MOD_ID + ":inventory";
@@ -137,6 +149,10 @@ public class Companion extends PathfinderMob implements ReputationEventHandler {
 
     public Companion(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        // As a villager's: through doors, afloat, and paths as long as the reach of its bed search.
+        getNavigation().setCanOpenDoors(true);
+        getNavigation().setCanFloat(true);
+        getNavigation().setRequiredPathLength(CompanionBrain.HOME_RANGE);
         // Drawn before the entity enters a world, so its spawn reaches clients with it. A
         // companion loaded from its chunk then replaces it with its saved one.
         if (!level.isClientSide()) {
@@ -290,6 +306,35 @@ public class Companion extends PathfinderMob implements ReputationEventHandler {
             level.onReputationEvent(ReputationEventType.VILLAGER_HURT, hurtBy, this);
         }
         super.setLastHurtByMob(hurtBy);
+    }
+
+    /** Called by {@code LivingEntity}'s constructor, and again for a Brain loaded from the save. */
+    @Override
+    protected Brain<Companion> makeBrain(Brain.Packed packedBrain) {
+        return CompanionBrain.make(this, packedBrain);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public Brain<Companion> getBrain() {
+        return (Brain<Companion>) super.getBrain();
+    }
+
+    /** Ticks its Brain, as a villager: {@code Mob} does not tick one on its own. */
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        ProfilerFiller profiler = Profiler.get();
+        profiler.push("companionBrain");
+        getBrain().tick(level, this);
+        profiler.pop();
+        super.customServerAiStep(level);
+    }
+
+    /** Remembers when it woke up, as a villager: it does not lie down again for a few seconds ({@code SleepInBed}). */
+    @Override
+    public void stopSleeping() {
+        super.stopSleeping();
+        getBrain().setMemory(MemoryModuleType.LAST_WOKEN, level().getGameTime());
     }
 
     @Override
@@ -637,8 +682,31 @@ public class Companion extends PathfinderMob implements ReputationEventHandler {
             if (murderer != null) {
                 tellWitnesses(level, murderer);
             }
+            releaseHome(level);
         }
         super.die(source);
+    }
+
+    /**
+     * Frees its bed, as a dying villager does ({@code Villager.releasePoi}): only while the bed's point
+     * of interest still exists and is still a home, since another may stand there now. It then
+     * forgets it: a dying companion owns no bed.
+     */
+    private void releaseHome(ServerLevel level) {
+        Brain<Companion> brain = getBrain();
+        GlobalPos home = brain.getMemory(MemoryModuleType.HOME).orElse(null);
+        if (home == null) {
+            return;
+        }
+        ServerLevel homeLevel = level.getServer().getLevel(home.dimension());
+        if (homeLevel != null) {
+            PoiManager pois = homeLevel.getPoiManager();
+            if (pois.getType(home.pos()).filter(type -> type.is(PoiTypes.HOME)).isPresent()) {
+                pois.release(home.pos());
+                homeLevel.debugSynchronizers().updatePoi(home.pos());
+            }
+        }
+        brain.eraseMemory(MemoryModuleType.HOME);
     }
 
     /**

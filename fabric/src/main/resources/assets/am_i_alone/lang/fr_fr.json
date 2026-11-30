@@ -40,6 +40,7 @@
   "container.am_i_alone.companion.tab.debug": "Débogage",
   "container.am_i_alone.companion.tab.recruitment": "Recrutement",
   "entity.am_i_alone.companion": "Compagnon",
+  "hud.am_i_alone.bed.assigned": "Lit attribué",
   "item.am_i_alone.debug_stick": "Bâton de débogage des compagnons",
   "tag.item.am_i_alone.companion_weapons": "Armes des compagnons"
 }
