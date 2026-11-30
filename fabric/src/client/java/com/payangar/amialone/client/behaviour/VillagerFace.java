@@ -21,6 +21,11 @@ import net.minecraft.world.entity.npc.villager.VillagerType;
  *
  * <p>The type's hat shows by the renderer's rule: unless the profession's hat covers it. The hats
  * come from each texture's metadata, read when the face is made.
+ *
+ * <p>Over the heads, the features the Fresh Animations resource pack draws apart from the head so
+ * that it can move them, from a region of the textures below the head's ({@link #FEATURES}): its
+ * villager texture's face has no eyes, brow nor mouth. The region is empty in vanilla's villager
+ * textures, so without such a pack it changes nothing.
  */
 record VillagerFace(List<Layer> layers) {
     /** The face's size, in pixels: a texel each. */
@@ -43,8 +48,24 @@ record VillagerFace(List<Layer> layers) {
     private static final int NOSE_X = 3;
     private static final int NOSE_Y = 7;
 
+    /**
+     * Fresh Animations' face features, back to front as its model stacks them ({@code
+     * optifine/cem/villager.jem}, under {@code nose/face}): the eyes' whites and the mouth, the
+     * pupils over the whites, the brow. Each is a strip 8 texels wide at u 13, drawn across the
+     * face at the row where the model puts it.
+     */
+    private static final List<Feature> FEATURES = List.of(
+            new Feature(22, 1, 6),
+            new Feature(23, 1, 8),
+            new Feature(21, 1, 6),
+            new Feature(19, 2, 4));
+    private static final int FEATURES_U = 13;
+
     /** A texture of the face, and whether its hat shows. */
     record Layer(Identifier texture, boolean hat) {}
+
+    /** A strip of face features at row {@code v} of the texture, {@code height} rows, drawn at row {@code y} of the face. */
+    private record Feature(int v, int height, int y) {}
 
     /** The face of a villager of {@code type} and {@code profession}, its hats read from {@code resources}. */
     static VillagerFace of(Holder<VillagerType> type, Holder<VillagerProfession> profession, ResourceManager resources) {
@@ -63,12 +84,17 @@ record VillagerFace(List<Layer> layers) {
     }
 
     /**
-     * Draws the face at {@code x}, {@code y}: every layer's head, then their hats, which stand in
-     * front of every head, then their noses, in front of everything.
+     * Draws the face at {@code x}, {@code y}: every layer's head, then their face features, then
+     * their hats, which stand in front of every head, then their noses, in front of everything.
      */
     void draw(GuiGraphicsExtractor graphics, int x, int y) {
         for (Layer layer : layers) {
             blit(graphics, layer.texture(), x, y, HEAD_U, HEAD_V, WIDTH, HEIGHT);
+        }
+        for (Feature feature : FEATURES) {
+            for (Layer layer : layers) {
+                blit(graphics, layer.texture(), x, y + feature.y(), FEATURES_U, feature.v(), WIDTH, feature.height());
+            }
         }
         for (Layer layer : layers) {
             if (layer.hat()) {
