@@ -43,8 +43,8 @@ import net.minecraft.world.phys.Vec3;
  * companion's bed shows its name, a free bed shows nothing, a villager's bed shows its profession;
  * the tooltip with the companion's face and with the villager's (compared with the reference renders
  * src/gametest/resources/templates/bed_tooltip_companion.png and bed_tooltip_villager.png). Then the
- * companion asleep in its bed, seen from the side, its head lying on the pillow
- * (companion_asleep.png).
+ * companion asleep in its bed, seen from the side, its head lying on the pillow as vanilla's
+ * Mannequin's in the next bed (companion_asleep.png).
  *
  * <p>The companion and the villager have no AI: they stay where they are put, and the companion
  * stays asleep.
@@ -93,45 +93,57 @@ public class BedTooltipClientGameTest implements FabricClientGameTest {
             boolean compare = System.getProperty("mod.testProfile") == null;
 
             // Its foot half: the server is asked about the head, and names the companion.
-            aimAt(server, Vec3.atCenterOf(companionBed.north()).add(0.0, -0.2, 0.0));
+            aimAt(server, topOf(companionBed.north()));
             waitForOwner(context, "Aldric Fenwood");
             context.waitTicks(5);
             if (compare) {
                 Screenshots.compare(context, "bed_tooltip_companion");
             }
             // Its head half: the same.
-            aimAt(server, Vec3.atCenterOf(companionBed).add(0.0, -0.2, 0.0));
+            aimAt(server, topOf(companionBed));
             context.waitFor(client -> client.hitResult != null && client.hitResult.getLocation().z > companionBed.getZ());
             waitForOwner(context, "Aldric Fenwood");
 
             // A free bed: no tooltip, after more than one second of answers.
-            aimAt(server, Vec3.atCenterOf(freeBed).add(0.0, -0.2, 0.0));
+            aimAt(server, topOf(freeBed));
             context.waitTicks(40);
             Optional<Component> free = context.computeOnClient(client -> BedTooltip.INSTANCE.shownOwner());
             check(free.isEmpty(), "a free bed shows a tooltip: " + free);
 
             // A villager's bed: its profession's name, and its face.
-            aimAt(server, Vec3.atCenterOf(villagerBed).add(0.0, -0.2, 0.0));
+            aimAt(server, topOf(villagerBed));
             waitForOwner(context, Component.translatable("entity.minecraft.villager.farmer").getString());
             context.waitTicks(5);
             if (compare) {
                 Screenshots.compare(context, "bed_tooltip_villager");
             }
 
-            // The companion asleep in its bed, seen from its side, the HUD hidden.
+            // The companion asleep in its bed, seen from its side, the HUD hidden; beside it, in the
+            // free bed, vanilla's Mannequin, drawn by the same player renderer, asleep too.
             server.runOnServer(s -> {
-                Companion owner = (Companion) player(s).level().getEntity(companion);
-                owner.startSleeping(companionBed);
-                ServerPlayer player = player(s);
+                ServerLevel level = player(s).level();
+                ((Companion) level.getEntity(companion)).startSleeping(companionBed);
+                LivingEntity mannequin = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
+                mannequin.snapTo(Vec3.atBottomCenterOf(freeBed.offset(0, 0, 2)), 0.0F, 0.0F);
+                level.addFreshEntity(mannequin);
+                mannequin.startSleeping(freeBed);
                 // Between the companion's bed and the villager's.
+                ServerPlayer player = player(s);
                 player.connection.teleport(origin.getX() + 2.5, origin.getY(), origin.getZ() + 2.5, 0.0F, 0.0F);
             });
-            aimAt(server, Vec3.atCenterOf(companionBed.north()).add(0.0, 0.2, 0.0));
+            aimAt(server, topOf(companionBed.north()).add(0.0, 0.2, 0.0));
             context.waitFor(client -> client.level.getEntity(companion) instanceof LivingEntity owner
                     && owner.getPose() == Pose.SLEEPING
                     && owner.getSleepingPos().filter(companionBed::equals).isPresent());
+            // Lying down, the client moves it to its bed on its own while it still interpolates the
+            // server's move there, and overshoots, as for any sleeping mob; the server's position,
+            // sent again every 60 ticks, brings it back.
+            context.waitTicks(80);
+            Vec3 inBed = server.computeOnServer(s -> player(s).level().getEntity(companion).position());
+            Vec3 shown = context.computeOnClient(client -> client.level.getEntity(companion).position());
+            check(shown.distanceTo(inBed) < 0.01, "the client shows the companion at " + shown + ", not in its bed at " + inBed);
             context.runOnClient(client -> client.gui.hud.toggle());
-            context.waitTicks(20);
+            context.waitTicks(5);
             if (compare) {
                 Screenshots.compare(context, "companion_asleep");
             }
@@ -155,6 +167,11 @@ public class BedTooltipClientGameTest implements FabricClientGameTest {
     private static void giveHome(ServerLevel level, LivingEntity entity, BlockPos head) {
         level.getPoiManager().take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(head), head, 1);
         entity.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), head));
+    }
+
+    /** The middle of the top of a bed's half at {@code pos}, which the crosshair hits first. */
+    private static Vec3 topOf(BlockPos pos) {
+        return Vec3.atBottomCenterOf(pos).add(0.0, 0.55, 0.0);
     }
 
     /** Turns the player, where it stands, to look at {@code target}. */
