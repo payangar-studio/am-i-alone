@@ -100,8 +100,9 @@ Decision: it hears a villager standing within √5 blocks of it, as two villager
 do (`TradeWithVillager.java:48-50`), while that villager is idle or meeting
 (its brain's activity, so a mod changing the villagers' schedule changes when
 companions hear), at most once a minute (1200 ticks, `Villager.java:813-815`).
-Fact: a companion does not move yet, so it hears only the villagers who come
-close.
+Fact: a companion does not walk up to villagers (its day has no talking to
+them, `../behaviour/02-day-and-night.md`): it hears those who come close while
+it strolls around its bed.
 
 Decision: a heal is credited in the companion's `heal`: the health restored
 (after minus before), added up for each player, +1 minor positive for every

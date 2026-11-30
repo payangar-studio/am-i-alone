@@ -47,8 +47,9 @@ Facts, read in the 26.3 code, that follow from not being a `Player`:
   entity.
 
 Decision: its attributes are a mob's: a living entity's plus `FOLLOW_RANGE`,
-which pathfinding reads (`Mob.createMobAttributes`, `Mob.java:165-167`), and
-the attack attributes of `07-inventory.md`. Not a player's: a player's
+which pathfinding reads (`Mob.createMobAttributes`, `Mob.java:165-167`), the
+attack attributes of `07-inventory.md`, and a villager's movement speed, 0.5
+(`../behaviour/02-day-and-night.md`). Not a player's: a player's
 waypoint transmit range would put every companion on every player's locator
 bar. A player's ability to be found that way, if ever wanted, is chosen on
 purpose.
@@ -161,10 +162,11 @@ Touch'n Motion, Better Combat, the Player Animation Library, EMF and ETF:
 Fact (same prototype): what it showed that the design must take in:
 
 - the living entity's default `MOVEMENT_SPEED`, 0.7, makes a mob walk about
-  three times as fast as a zombie (0.23): to set with the first movement
-  (`../behaviour/`);
+  three times as fast as a zombie (0.23): set to a villager's, 0.5
+  (`../behaviour/02-day-and-night.md`);
 - a walking companion leaves the reach of its open screen, and the screen
-  closes: it must stop while a player interacts with it (`../behaviour/`);
+  closes: it stops while a player has its screen open
+  (`../behaviour/02-day-and-night.md`);
 - the head yaw is not saved, as for any vanilla mob.
 
 ### Risks
@@ -180,8 +182,8 @@ Fact (same prototype): what it showed that the design must take in:
 | A mod acting on every `Mob` | Behaviour nobody designed | Scan of the pack | Better Horses' cart to decide; mods outside the pack not checked |
 | `Mob`-only interactions | Leashed, or an offspring from a spawn egg | Lead refused; the click handled by the companion | Lead, name tag and spawn egg to decide |
 | Old saves written as an `Avatar` | Load failure | `Mob`'s keys read with defaults | None (checked) |
-| The default movement speed | Walks three times as fast as a zombie | Set with the first movement | Value open |
-| A walking companion leaves its screen's reach | The screen closes | It stops while a player interacts with it | To build with the first movement |
+| The default movement speed | Walks three times as fast as a zombie | A villager's speed, 0.5 (`../behaviour/02-day-and-night.md`) | None |
+| A walking companion leaves its screen's reach | The screen closes | It stops while a player has its screen open (`../behaviour/02-day-and-night.md`) | None |
 | A standing companion's `deltaMovement.y` is -0.078 on the client (its type tracks deltas, the player type does not) | None seen in game | None | To watch |
 
 ### Ruled out

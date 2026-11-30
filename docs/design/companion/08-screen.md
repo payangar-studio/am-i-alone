@@ -75,7 +75,10 @@ The groups it ships: Combat, Defence, Movement, Hazards.
 Decision: values as vanilla writes them (`#.##`), in one of a few formats an
 entry picks: the plain value, the value ×10 (knockback resistance, as item
 tooltips show it), a percentage of its default (movement speed), a
-percentage (burning time, fall damage). A value that differs from its default takes
+percentage (burning time, fall damage). The movement speed's default is the
+companion's own, 0.5, a villager's (`../behaviour/02-day-and-night.md`), not
+the attribute's 0.7: at its usual speed it reads 100%, in the default colour,
+and its colour compares to 0.5 too. A value that differs from its default takes
 the colour of its effect: green for a gain, red for a loss. The default is
 the attribute's own (`Attribute.getDefaultValue`: 20 for max health), not the
 companion's base, so health raised by a command or by data shows green too.

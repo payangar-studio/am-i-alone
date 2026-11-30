@@ -1,37 +1,69 @@
 # Behaviour
 
-Not designed yet.
+What a companion does on its own. Its first brick is designed: a home, a day
+and a night, the same whether the companion has an owner or not. Following
+and the owner's orders come later.
 
 ## In game
 
-What a companion does on its own, according to its mode: follow its owner,
-stay, wander, stay around its home, and behaviours that depend on what it is
-doing.
+A companion lives like a villager. It claims a bed in the village it lives
+in: that bed is its home. By day it strolls around it, looks at the players
+who pass and opens the doors on its way. At night it walks back to its bed
+and sleeps there, then gets up in the morning. A player who aims at a bed
+sees whose it is.
 
-Decision: a companion stops while a player interacts with it. Its screen
-stays open only while the player is within reach (`../companion/07-inventory.md`),
-and a companion that walks away closes it (seen on the prototype).
+Decision: for now, companions live in villages, where the beds are
+(`../places/00-overview.md`). Until the places are designed, they appear by
+`/summon`.
+
+Decision: owned or not, a companion behaves the same in this brick. Recruiting
+it changes nothing in its day: it keeps its bed and its habits until its owner
+can give it orders.
+
+Decision: a companion stops and looks at the player while that player has its
+screen or its recruitment screen open (`02-day-and-night.md`). Its screens
+stay open only within reach (`../companion/08-screen.md`), and the prototype
+showed a walking companion closing them.
+
+| Page | What it answers |
+|---|---|
+| `01-home.md` Home | How a companion gets a bed, when it loses it, and how the server finds who owns a bed |
+| `02-day-and-night.md` Day and night | What it does by day and by night, its speed, and why it stops for a player at its screen |
+| `03-bed-tooltip.md` Bed tooltip | What a player sees when aiming at a bed, and how the client learns it |
 
 ## How it is built
 
-What is known, at the macro level:
+Decision: the companion has a vanilla Brain, the AI system of villagers and
+piglins (memories, sensors, activities), with three activities: core (always
+on), idle (the day) and rest (the night). Vanilla's villager schedule switches
+between idle and rest. The motor is vanilla's own, since the companion is a
+`PathfinderMob` (`../companion/01-entity.md`): navigation, move, look and jump
+controls, driven by `MoveToTargetSink` and `LookAtTargetSink`.
 
-- **The Brain**: vanilla's AI system of villagers and piglins (memories,
-  sensors, activities). It accepts any living entity, a companion included.
-  Vanilla already has a memory for a home (`MemoryModuleType.HOME`) and
-  activities such as idle, work, rest and fight.
-- **The motor**: turns the Brain's intentions (go there, look at that) into
-  movement (move, jump, turn). Decision: vanilla's own, since the companion
-  is a `PathfinderMob` (`../companion/01-entity.md`): its navigation, its
-  move, look and jump controls, and the random positions (`LandRandomPos`,
-  `DefaultRandomPos`). The Brain behaviours that drive them,
-  `MoveToTargetSink` and `LookAtTargetSink`, work on it as they are.
+| Part | What it holds | Detail |
+|---|---|---|
+| Memories | `HOME` (its bed), the walk and look targets, `LAST_SLEPT`, `LAST_WOKEN` | `01-home.md`, `02-day-and-night.md` |
+| Core activity | Swim, doors, the two sinks, wake up, claim a bed, forget a broken bed, stop for an open screen | `01-home.md`, `02-day-and-night.md` |
+| Idle activity | Stroll around its bed, look at players | `02-day-and-night.md` |
+| Rest activity | Walk to its bed, sleep | `02-day-and-night.md` |
+| Schedule | Vanilla's `villager_activity` | `02-day-and-night.md` |
 
-Open questions, designed with the first behaviour that moves (follow):
+Decision: most behaviours are vanilla's, reused as they are: they are typed
+`LivingEntity`, `Mob` or `PathfinderMob`. The few typed `Villager`, or that
+release a bed when a companion must keep it, are replaced by small copies of
+the mod's own.
 
-- its movement speed: the living entity's default, 0.7, makes it walk about
-  three times as fast as a zombie (0.23, seen on the prototype);
-- moving a following companion to another dimension: an ordinary entity,
-  with its ticket moved to the new dimension;
-- whether hostile mobs attack a companion: vanilla's hostile mobs aim at
+## Open questions
+
+- Following its owner, and moving a following companion to another
+  dimension: an ordinary entity, with its ticket moved to the new dimension.
+- The word for an owner's order: "mode" clashes with Minecraft's game mode.
+  The pages keep "mode" until a word is chosen.
+- A player choosing a companion's bed: a "Choose a bed" button on the
+  companion's screen, then a click on the bed (`01-home.md`).
+- Whether hostile mobs attack a companion: vanilla's hostile mobs aim at
   players, which a companion is not on the server (inferred, not checked).
+- What a sleeping companion does when a player opens its screen
+  (`02-day-and-night.md`).
+
+Resolved: its movement speed, a villager's (`02-day-and-night.md`).

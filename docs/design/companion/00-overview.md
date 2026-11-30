@@ -10,8 +10,9 @@ A companion looks, moves and animates like a player: the player animation mods
 animate it as they animate players. It is not a player: it takes no slot on the
 server, and it is not in the Tab list.
 
-When nobody needs it, it lives like a villager: it stays where it is, and
-freezes when its area unloads. When it follows its owner, it keeps the world
+When nobody needs it, it lives like a villager: it has a bed, strolls around
+it by day and sleeps in it at night (`../behaviour/`), and freezes when its
+area unloads. When it follows its owner, it keeps the world
 alive around it like a player. Whatever happens, it keeps everything it has.
 
 Decision: a companion is not a player. It gains a player's abilities one at a
