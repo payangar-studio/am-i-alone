@@ -35,12 +35,21 @@ public final class BedTooltip implements HudElement {
 
     /** The crosshair staying on a bed asks again this often, in ticks, so a change shows within a second. */
     static final int REQUEST_INTERVAL = 20;
+    /**
+     * A newly aimed bed is asked about once this many ticks passed since the last request, whatever
+     * its bed: the server drops a request within {@link Beds#ANSWER_INTERVAL} ticks of its last
+     * answer. Two ticks more, as the requests may reach it closer together than they left.
+     */
+    static final int REQUEST_SPACING = Beds.ANSWER_INTERVAL + 2;
     private static final Component HEADER =
             Component.translatable("hud.am_i_alone.bed.assigned").withStyle(ChatFormatting.GRAY);
 
     /** The head of the bed under the crosshair; none when it is on no bed. */
     private @Nullable BlockPos aimed;
-    private int ticksSinceRequest;
+    /** Whether {@link #aimed} was asked about already. */
+    private boolean asked;
+    /** Ticks since the last request, for any bed. */
+    private int ticksSinceRequest = REQUEST_INTERVAL;
     /** The owner's line of the last answer for {@link #aimed}; none for a free bed or before any answer. */
     private @Nullable BedOwnerLine owner;
 
@@ -48,6 +57,7 @@ public final class BedTooltip implements HudElement {
 
     /** At the end of each client tick: follows the crosshair, and asks about the bed it is on. */
     public void tick(Minecraft minecraft) {
+        ticksSinceRequest = Math.min(ticksSinceRequest + 1, REQUEST_INTERVAL);
         BlockPos head = minecraft.level != null && minecraft.player != null ? aimedBed(minecraft) : null;
         if (head == null) {
             aimed = null;
@@ -57,11 +67,13 @@ public final class BedTooltip implements HudElement {
         if (!head.equals(aimed)) {
             aimed = head;
             owner = null;
-            ticksSinceRequest = REQUEST_INTERVAL;
+            asked = false;
         }
-        if (++ticksSinceRequest >= REQUEST_INTERVAL && ClientPlayNetworking.canSend(BedOwnerRequest.TYPE)) {
+        int wait = asked ? REQUEST_INTERVAL : REQUEST_SPACING;
+        if (ticksSinceRequest >= wait && ClientPlayNetworking.canSend(BedOwnerRequest.TYPE)) {
             ClientPlayNetworking.send(new BedOwnerRequest(head));
             ticksSinceRequest = 0;
+            asked = true;
         }
     }
 

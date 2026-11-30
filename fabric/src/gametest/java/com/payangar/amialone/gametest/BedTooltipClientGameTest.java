@@ -42,7 +42,8 @@ import net.minecraft.world.phys.Vec3;
  * The bed tooltip, over the network of a singleplayer world: aiming at either half of a
  * companion's bed shows its name, a free bed shows nothing, a villager's bed shows its profession;
  * the tooltip with the companion's face and with the villager's (compared with the reference renders
- * src/gametest/resources/templates/bed_tooltip_companion.png and bed_tooltip_villager.png). Then the
+ * src/gametest/resources/templates/bed_tooltip_companion.png and bed_tooltip_villager.png); a bed
+ * aimed at right after another shows its owner within a second. Then the
  * companion asleep in its bed, seen from the side, its head lying on the pillow as vanilla's
  * Mannequin's in the next bed (companion_asleep.png).
  *
@@ -118,6 +119,16 @@ public class BedTooltipClientGameTest implements FabricClientGameTest {
                 Screenshots.compare(context, "bed_tooltip_villager");
             }
 
+            // A bed aimed at one tick after another: the server drops a request that comes within 5
+            // ticks of its last answer, so the tooltip asks about the second bed a little later, and
+            // still shows it well within the second it otherwise waits between two requests.
+            context.runOnClient(client -> client.player.setXRot(-90.0F));
+            context.waitTicks(20);
+            aimOnClient(context, topOf(companionBed.north()));
+            context.waitTick();
+            aimOnClient(context, topOf(villagerBed.north()));
+            waitForOwner(context, Component.translatable("entity.minecraft.villager.farmer").getString(), 15);
+
             // The companion asleep in its bed, seen from its side, the HUD hidden; beside it, in the
             // free bed, vanilla's Mannequin, drawn by the same player renderer, asleep too.
             server.runOnServer(s -> {
@@ -152,8 +163,12 @@ public class BedTooltipClientGameTest implements FabricClientGameTest {
     }
 
     private static void waitForOwner(ClientGameTestContext context, String name) {
+        waitForOwner(context, name, 100);
+    }
+
+    private static void waitForOwner(ClientGameTestContext context, String name, int ticks) {
         context.waitFor(
-                client -> BedTooltip.INSTANCE.shownOwner().map(Component::getString).filter(name::equals).isPresent(), 100);
+                client -> BedTooltip.INSTANCE.shownOwner().map(Component::getString).filter(name::equals).isPresent(), ticks);
     }
 
     /** A red bed whose foot is at {@code foot} and whose head is to the south. */
@@ -182,6 +197,15 @@ public class BedTooltipClientGameTest implements FabricClientGameTest {
             float yaw = (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90.0F;
             float pitch = (float) -(Mth.atan2(look.y, look.horizontalDistance()) * Mth.RAD_TO_DEG);
             player.connection.teleport(player.getX(), player.getY(), player.getZ(), yaw, pitch);
+        });
+    }
+
+    /** Turns the client's player to look at {@code target}, at once: its next tick aims there. */
+    private static void aimOnClient(ClientGameTestContext context, Vec3 target) {
+        context.runOnClient(client -> {
+            Vec3 look = target.subtract(client.player.getEyePosition());
+            client.player.setYRot((float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90.0F);
+            client.player.setXRot((float) -(Mth.atan2(look.y, look.horizontalDistance()) * Mth.RAD_TO_DEG));
         });
     }
 
