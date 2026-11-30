@@ -117,6 +117,18 @@
 <p>A villager works and meets at the bell during the day; a companion has no job and no bell, so it strolls all day.</p>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>Without a bed, it strolls by day as with one, and at night ambles where it stands or heads for a bed it could claim, as a villager without a bed does. It never sleeps without a bed.</div>
 
+<div class="stmt is-fact"><span class="tag fact">Fact</span>It ambles only under a roof (vanilla's <code>InsideBrownianWalk</code> refuses a spot that sees the sky); in the open it stands where it is and looks around.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>When its bed is out of reach tonight, it spends the night as a companion without a bed, and keeps its bed. Out of reach means: its bed is in another dimension; or for one minute (1200 ticks) it has found no path that reaches its bed. It then stops heading for its bed until the morning, and tries again the next night. It does not look for another bed: it still has one.</div>
+
+<h3>Examples</h3>
+<ul class="map">
+<li>A companion's bed is walled off at dusk. It walks to the wall, as close to the bed as it can get, and stays there a minute. Then it gives up for the night: under a roof it ambles, in the open it stands. The next night it walks to the wall again; if the wall is gone, it reaches its bed and sleeps.</li>
+<li>A companion's bed is 100 blocks away when the night falls. Its paths reach only 48 blocks, so it walks on paths that stop short of the bed, about 2.5 blocks a second, until one reaches it some 50 blocks and 20 seconds later: well within the minute. It sleeps in its bed.</li>
+</ul>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The minute is the villager's: a villager gives up its bed after the same minute without a path, with the same speed and the same 150-block range for its walk home. The companion gives up the night instead of the bed.</div>
+
 <div class="stmt is-decision"><span class="tag decision">Decision</span>At all times, it opens and closes doors on its way and swims to stay afloat, as a villager.</div>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>It walks at a villager's speed, a little faster than a zombie. Its attributes panel shows that speed as 100%, its usual speed, in the default colour (<a href="../companion/screen.html">The companion's screen</a>).</div>
@@ -124,6 +136,8 @@
 <div class="stmt is-decision"><span class="tag decision">Decision</span>While a player has its screen or its recruitment screen open, it stops where it is and looks at that player. It walks on once every such screen is closed. Without it, a strolling companion walks out of reach and the screen closes (found on the prototype).</div>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>A sleeping companion lies in its bed on every client, as a sleeping villager or player does.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Lying down, it overshoots its bed on the clients for a moment, then settles: vanilla's client interpolation, for any sleeping mob (<a href="#on-the-client">On the client</a>).</div>
 
 <div class="stmt is-question"><span class="tag question">Question</span>What a sleeping companion does when a player opens its screen. As designed, nothing wakes it but the dawn: it stays asleep while the screen is open. To check in game whether that reads well, or whether opening its screen should wake it.</div>
 
@@ -171,9 +185,10 @@
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>The activities, from the villager's packages (<code>VillagerGoalPackages.java</code>), with what is kept and what replaces the pieces typed <code>Villager</code>:</div>
 
-<div class="table"><table><tr><th>Activity</th><th>Behaviour</th><th>Origin</th><th>Typed</th></tr><tr><td>Core</td><td><code>Swim</code> (0.8)</td><td>Vanilla, <code>:36</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>InteractWithDoor</code></td><td>Vanilla, <code>:37</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>LookAtTargetSink</code> (45, 90), <code>MoveToTargetSink</code></td><td>Vanilla, <code>:38</code>, <code>:45</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>WakeUp</code></td><td>Vanilla, <code>:40</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>AcquirePoi</code> on <code>home</code></td><td>Vanilla, <code>:57</code> (<a href="home.html">Home</a>)</td><td><code>PathfinderMob</code></td></tr><tr><td>Core</td><td>Forget a broken bed</td><td>The mod's, replaces <code>ValidateNearbyPoi</code> (<a href="home.html">Home</a>)</td><td></td></tr><tr><td>Core</td><td>Stop for an open screen</td><td>The mod's, after <code>LookAndFollowTradingPlayerSink</code> (below)</td><td></td></tr><tr><td>Idle</td><td>One of: <code>StrollAroundPoi</code> on <code>HOME</code>, <code>VillageBoundRandomStroll</code>, <code>DoNothing</code></td><td>Vanilla</td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr><tr><td>Idle</td><td>Look at players and creatures (<code>SetEntityLookTarget</code>), <code>SetLookAndInteract</code> with players</td><td>Vanilla, <code>:192</code>, <code>:274-292</code></td><td><code>LivingEntity</code></td></tr><tr><td>Idle, rest</td><td><code>UpdateActivityFromSchedule</code></td><td>Vanilla, <code>:143</code>, <code>:215</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Walk to its bed</td><td>The mod's copy of <code>SetWalkTargetFromBlockMemory</code>, which never releases the bed (<a href="home.html">Home</a>)</td><td></td></tr><tr><td>Rest</td><td><code>SleepInBed</code></td><td>Vanilla, <code>:129</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Without a bed, one of: <code>SetClosestHomeAsWalkTarget</code>, <code>InsideBrownianWalk</code>, <code>DoNothing</code></td><td>Vanilla, <code>:130-141</code>, without <code>GoToClosestVillage</code>, typed <code>Villager</code></td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr></table></div>
+<div class="table"><table><tr><th>Activity</th><th>Behaviour</th><th>Origin</th><th>Typed</th></tr><tr><td>Core</td><td><code>Swim</code> (0.8)</td><td>Vanilla, <code>:36</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>InteractWithDoor</code></td><td>Vanilla, <code>:37</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>LookAtTargetSink</code> (45, 90), <code>MoveToTargetSink</code></td><td>Vanilla, <code>:38</code>, <code>:45</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>WakeUp</code></td><td>Vanilla, <code>:40</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>AcquirePoi</code> on <code>home</code></td><td>Vanilla, <code>:57</code> (<a href="home.html">Home</a>)</td><td><code>PathfinderMob</code></td></tr><tr><td>Core</td><td>Forget a bed broken, or broken and placed again</td><td>The mod's, replaces <code>ValidateNearbyPoi</code> (<a href="home.html">Home</a>)</td><td></td></tr><tr><td>Core</td><td>Stop for an open screen</td><td>The mod's, after <code>LookAndFollowTradingPlayerSink</code> (below)</td><td></td></tr><tr><td>Idle</td><td>One of: <code>StrollAroundPoi</code> on <code>HOME</code>, <code>VillageBoundRandomStroll</code>, <code>DoNothing</code></td><td>Vanilla</td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr><tr><td>Idle</td><td>Look at players and creatures (<code>SetEntityLookTarget</code>)</td><td>Vanilla, <code>:274-292</code></td><td><code>LivingEntity</code></td></tr><tr><td>Idle, rest</td><td><code>UpdateActivityFromSchedule</code></td><td>Vanilla, <code>:143</code>, <code>:215</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Walk to its bed, or give up the night when it is out of reach</td><td>The mod's copy of <code>SetWalkTargetFromBlockMemory</code>, which never releases the bed (<a href="home.html">Home</a>, <a href="#out-of-reach">below</a>)</td><td></td></tr><tr><td>Rest</td><td><code>SleepInBed</code></td><td>Vanilla, <code>:129</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Without a bed, or with its bed out of reach tonight, one of: <code>SetClosestHomeAsWalkTarget</code>, <code>InsideBrownianWalk</code>, <code>DoNothing</code></td><td>Vanilla, <code>:130-141</code>, without <code>GoToClosestVillage</code>, typed <code>Villager</code></td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr></table></div>
 
 <p>Left out: everything about jobs, trades, gifts, breeding, the bell, raids and panic.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span><code>SetLookAndInteract</code> is left out too. In the villager it sets an interaction target that <code>ShowTradesToPlayer</code> clears once the trades are shown (<code>VillagerGoalPackages.java:192</code>). With no trades, nothing would clear it: it would fire once and stay stuck. The look at players and creatures covers a player passing by.</div>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>The idle choices and their weights, and how far from its bed <code>StrollAroundPoi</code> applies, are tuned in game, starting from the villager's.</div>
 
 <div class="stmt is-fact"><span class="tag fact">Fact</span><code>StrollAroundPoi</code> picks a spot within 8 blocks of the companion, at most every 180 ticks, only while it is within the given distance of its bed (<code>StrollAroundPoi.java:14-33</code>); <code>VillageBoundRandomStroll</code> picks one within 10 blocks, drawn towards the closest village when outside one (<code>VillageBoundRandomStroll.java:22-39</code>). A claimed bed is itself a village (<a href="home.html">Home</a>).</div>
@@ -190,8 +205,61 @@
 </ol>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>The companion overrides <code>stopSleeping</code> to set <code>LAST_WOKEN</code>, as <code>Villager.stopSleeping</code> does (<code>Villager.java:899-902</code>); <code>SleepInBed</code> reads it (<code>SleepInBed.java:52-58</code>).</div>
 
-<h3>Doors and water</h3>
+<h3 id="out-of-reach">Out of reach</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The walk home ends in failure for the night, and the companion falls back on the behaviours of a night without a bed, keeping <code>HOME</code>.</div>
+
+<figure><svg viewBox="0 0 680 270" role="img"><title>A companion's night: walking home, asleep, or a night without its bed</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-core" x="20" y="70" width="170" height="56" rx="8"/>
+<text x="105" y="96" text-anchor="middle" class="title">Day (idle)</text>
+<text x="105" y="114" text-anchor="middle" class="small">strolls around its bed</text>
+<rect class="box-anchor" x="255" y="70" width="170" height="56" rx="8"/>
+<text x="340" y="96" text-anchor="middle" class="title">Walking home</text>
+<text x="340" y="114" text-anchor="middle" class="small">walk target: its bed</text>
+<circle class="dot" cx="269" cy="84" r="10"/><text x="269" y="88" text-anchor="middle" class="mark">1</text>
+<rect class="box-anchor" x="490" y="70" width="170" height="56" rx="8"/>
+<text x="575" y="96" text-anchor="middle" class="title">Asleep</text>
+<text x="575" y="114" text-anchor="middle" class="small">in its bed</text>
+<rect class="box-todo" x="225" y="196" width="230" height="62" rx="8"/>
+<text x="348" y="220" text-anchor="middle" class="title">Night without its bed</text>
+<text x="348" y="240" text-anchor="middle" class="small">bed kept; ambles or stands</text>
+<circle class="dot" cx="239" cy="210" r="10"/><text x="239" y="214" text-anchor="middle" class="mark">2</text>
+<path class="line" d="M190,98 L253,98" marker-end="url(#a)"/>
+<text x="222" y="90" text-anchor="middle" class="small">dusk</text>
+<path class="line" d="M425,98 L488,98" marker-end="url(#a)"/>
+<text x="456" y="90" text-anchor="middle" class="small">at its bed</text>
+<path class="line" d="M340,126 L340,194" marker-end="url(#a)"/>
+<text x="350" y="150" class="small">another dimension, or no path</text>
+<text x="350" y="166" class="small">reaching the bed for 1200 ticks</text>
+<circle class="dot" cx="330" cy="160" r="10"/><text x="330" y="164" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M225,228 C150,228 105,190 105,128" marker-end="url(#a)"/>
+<text x="140" y="214" text-anchor="end" class="small">dawn: tries again</text>
+<text x="140" y="230" text-anchor="end" class="small">the next night</text>
+<circle class="dot" cx="160" cy="232" r="10"/><text x="160" y="236" text-anchor="middle" class="mark">4</text>
+<path class="line" d="M575,70 C575,20 105,20 105,68" marker-end="url(#a)"/>
+<text x="340" y="30" text-anchor="middle" class="small">dawn: wakes up</text>
+</svg></figure>
+<ol class="legend">
+<li>Its copy of <code>SetWalkTargetFromBlockMemory</code> sets its bed as walk target whenever it has none; <code>MoveToTargetSink</code> walks the path it finds.</li>
+<li>The night without a bed runs while <code>HOME</code> is empty, or while <code>HOME</code> and the mod's memory <code>am_i_alone:home_out_of_reach</code> are both set: <code>SetClosestHomeAsWalkTarget</code>, <code>InsideBrownianWalk</code> or <code>DoNothing</code>. With its bed kept, <code>SetClosestHomeAsWalkTarget</code> never starts (it needs <code>HOME</code> empty), so it only ambles or stands.</li>
+<li>When the bed is in another dimension, or <code>CANT_REACH_WALK_TARGET_SINCE</code> is older than 1200 ticks, the walk home sets <code>home_out_of_reach</code> and gives no walk target; while it is set, the walk home does not run.</li>
+<li><code>home_out_of_reach</code> is erased when the rest activity ends, as the Brain erases an activity's memories when it stops (<code>Brain.java:303-322</code>): the next night it tries again. It is not saved: a companion loaded during the night tries again too.</li>
+</ol>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span><code>CANT_REACH_WALK_TARGET_SINCE</code> is vanilla's memory that <code>MoveToTargetSink</code> sets when the path it finds to the walk target stops short of it, and erases when a path reaches it or the target is reached (<code>MoveToTargetSink.java:113-125</code>, <code>:61</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span><code>CANT_REACH_WALK_TARGET_SINCE</code> is erased when the idle activity ends: a path missed while strolling by day does not count against the bed at dusk. Forgetting its bed (<a href="home.html">Home</a>) erases <code>home_out_of_reach</code> too, so a bed claimed later that night is walked to.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A bed farther than 150 blocks is first walked to through spots towards it (<code>DefaultRandomPos.getPosTowards</code>). A tick where no such spot is found starts the same clock, as vanilla marks the bed unreachable when its search fails. The search tries 10 spots a tick: vanilla tries 1000 once, then releases the bed, while the companion's runs every tick.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Before this rule: with no path, the companion walked to the closest point to its bed (right under a bed on a pillar) and stood there all night, <code>MoveToTargetSink</code> asking for a path to the bed about every 3 ticks. With its bed in another dimension, it stood still all night.</div>
+
+<p>Ruled out:</p>
+<div class="table"><table><tr><th>Option</th><th>Why not</th></tr><tr><td>Try again later the same night</td><td>It would walk back to the same wall every few minutes; a bed that becomes reachable waits for the next night, which keeps the rule simple</td></tr><tr><td>Count only the time it makes no progress</td><td>Needs a measure of progress of its own; vanilla's minute already covers a walk of 150 blocks on partial paths</td></tr></table></div>
+
+<h3>Navigation</h3>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>Its navigation opens doors and floats, set in its constructor as in <code>Villager</code>'s (<code>Villager.java:180-181</code>). <code>InteractWithDoor</code> opens and closes them; <code>Swim</code> keeps it afloat.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Its navigation also gets the villager's required path length of 48 (<code>Villager.java:182</code>). Without it, a mob finds paths only within its follow range, 16 blocks, and could not claim a bed 48 blocks away: <code>AcquirePoi</code> claims only a bed its path reaches.</div>
 
 <h3>Speed</h3>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>Its <code>MOVEMENT_SPEED</code> attribute is 0.5, a villager's (<code>Villager.java:223-225</code>), and its behaviours walk at a speed modifier of 0.5, the villager's (<code>Villager.java:111</code>, <code>143-163</code>).</div>
@@ -237,10 +305,12 @@
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>The companion's own core behaviour runs while a player has its screen or its recruitment screen open: the server finds them among the players whose open menu is one of the companion's (<code>CompanionViewMenu</code>, <a href="../ownership/recruitment.html">Recruitment</a>). Each tick, it erases the walk target, stops the navigation and sets the look target at that player. When the last such screen closes, it erases its look target, and the other behaviours take over. Unlike the villager, it does not walk up to the player: the screen already closes beyond reach.</div>
 
-<h3>On the client</h3>
+<h3 id="on-the-client">On the client</h3>
 <div class="stmt is-fact"><span class="tag fact">Fact</span>Sleeping needs nothing more on the facade. The pose (<code>Entity</code>'s synched data id 6, <code>Entity.java:279</code>) and the sleeping position (<code>LivingEntity</code>'s id 14, <code>LivingEntity.java:195</code>) are below the filter of <a href="../companion/entity.html">The entity</a>, so they reach the client. <code>RemotePlayer</code> does not recompute its pose (<code>updatePlayerPose</code> is empty, <code>RemotePlayer.java:89-90</code>), and <code>LivingEntityRenderer</code> lays a sleeping entity along its bed (<code>LivingEntityRenderer.java:76-80</code>, <code>175-177</code>, <code>270</code>).</div>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>A screenshot test proves it, with a look at the head while lying down: <code>ClientCompanion.tickHeadTurn</code> computes the body rotation on the client (<a href="../companion/facade.html">Client facade</a>), and the bed sets the body's angle.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Lying down, it overshoots its bed on the clients for a moment, then settles. Vanilla's client moves it into the bed while it still eases the last step of its walk (<code>AbstractInterpolationHandler</code>), and counts the step twice until the server sends its position again, every 60 ticks (<code>ServerEntity.sendChanges</code>). It is vanilla's path for any sleeping mob; in play the last step is short.</div>
 </main>
 </div>
 </body>
