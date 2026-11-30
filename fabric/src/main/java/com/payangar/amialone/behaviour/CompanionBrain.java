@@ -2,13 +2,19 @@ package com.payangar.amialone.behaviour;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.ImmutableSet;
 import com.mojang.datafixers.util.Pair;
+import com.payangar.amialone.CommonEntrypoint;
 import com.payangar.amialone.companion.Companion;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Unit;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,15 +62,35 @@ public final class CompanionBrain {
     public static final int HOME_RANGE = AcquirePoi.SCAN_RANGE;
     /** Within this distance of its bed, strolling by day picks spots around it. */
     private static final int STROLL_AROUND_HOME = 16;
+    /**
+     * Unable to walk to its bed for this many ticks, it gives the bed up for the night: one minute,
+     * as long as a villager tries before it releases its bed ({@code VillagerGoalPackages.getRestPackage}).
+     */
+    private static final int TOO_LONG_UNREACHABLE = 1200;
+
+    /**
+     * Set at night once its bed is out of reach: in another dimension, or no path to it for {@link
+     * #TOO_LONG_UNREACHABLE} ticks. It then spends the night as a companion without a bed, and keeps
+     * its bed. Erased when the night ends, so it tries again the next night; not saved.
+     */
+    public static final MemoryModuleType<Unit> HOME_OUT_OF_REACH = Registry.register(
+            BuiltInRegistries.MEMORY_MODULE_TYPE,
+            Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, "home_out_of_reach"),
+            new MemoryModuleType<>(Optional.empty()));
 
     private static final Brain.Provider<Companion> PROVIDER = Brain.provider(
             List.of(SensorType.NEAREST_LIVING_ENTITIES, SensorType.NEAREST_PLAYERS),
             companion -> List.of(
                     ActivityData.create(Activity.CORE, core()),
-                    ActivityData.create(Activity.IDLE, idle()),
-                    ActivityData.create(Activity.REST, rest())));
+                    // A path it could not find by day does not count against its bed at night.
+                    ActivityData.create(
+                            Activity.IDLE, idle(), ImmutableSet.of(), ImmutableSet.of(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)),
+                    ActivityData.create(Activity.REST, rest(), ImmutableSet.of(), ImmutableSet.of(HOME_OUT_OF_REACH))));
 
     private CompanionBrain() {}
+
+    /** Called once when the mod loads, before any companion: registers {@link #HOME_OUT_OF_REACH}. */
+    public static void register() {}
 
     /**
      * A Brain for {@code companion}, with the memories of {@code packed}, and the villager schedule.
@@ -110,21 +136,32 @@ public final class CompanionBrain {
     }
 
     /**
-     * At night: it walks to its bed and sleeps there; without one, it heads for a bed it could
-     * claim or ambles where it stands, and never sleeps.
+     * At night: it walks to its bed and sleeps there. Without a bed, or with its bed out of reach
+     * tonight ({@link #HOME_OUT_OF_REACH}), it spends the night as a villager without one: it heads
+     * for a bed it could claim, if it has none, or ambles where it stands, and does not sleep.
      */
     private static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Companion>>> rest() {
         return ImmutableList.of(
-                Pair.of(2, WalkToHome.create(SPEED_MODIFIER, 1, 150)),
+                Pair.of(2, WalkToHome.create(SPEED_MODIFIER, 1, 150, TOO_LONG_UNREACHABLE)),
                 Pair.of(3, new SleepInBed()),
-                Pair.of(5, new RunOne<>(
-                        ImmutableMap.of(MemoryModuleType.HOME, MemoryStatus.VALUE_ABSENT),
-                        ImmutableList.of(
-                                Pair.of(SetClosestHomeAsWalkTarget.create(SPEED_MODIFIER), 1),
-                                Pair.of(InsideBrownianWalk.create(SPEED_MODIFIER), 4),
-                                Pair.of(new DoNothing(20, 40), 2)))),
+                Pair.of(5, withoutBed(ImmutableMap.of(MemoryModuleType.HOME, MemoryStatus.VALUE_ABSENT))),
+                Pair.of(5, withoutBed(ImmutableMap.of(
+                        MemoryModuleType.HOME, MemoryStatus.VALUE_PRESENT, HOME_OUT_OF_REACH, MemoryStatus.VALUE_PRESENT))),
                 Pair.of(5, lookAroundAtNight()),
                 Pair.of(99, UpdateActivityFromSchedule.create()));
+    }
+
+    /**
+     * A villager's night without a bed ({@code VillagerGoalPackages.getRestPackage}), while {@code
+     * condition} holds. Heading for a bed to claim needs no {@code HOME}: keeping its bed, it only ambles.
+     */
+    private static RunOne<Companion> withoutBed(ImmutableMap<MemoryModuleType<?>, MemoryStatus> condition) {
+        return new RunOne<>(
+                condition,
+                ImmutableList.of(
+                        Pair.of(SetClosestHomeAsWalkTarget.create(SPEED_MODIFIER), 1),
+                        Pair.of(InsideBrownianWalk.create(SPEED_MODIFIER), 4),
+                        Pair.of(new DoNothing(20, 40), 2)));
     }
 
     /** A villager's look by day: at the players and creatures around ({@code getFullLookBehavior}). */

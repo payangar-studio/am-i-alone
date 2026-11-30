@@ -1,17 +1,21 @@
 package com.payangar.amialone.gametest;
 
+import com.payangar.amialone.behaviour.CompanionBrain;
 import com.payangar.amialone.companion.Companion;
 import com.payangar.amialone.companion.CompanionMenu;
 import java.util.Optional;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,8 +24,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A companion's day and night: it strolls around its bed by day, walks to it at night, sleeps and
- * gets up in the morning, opens doors on its way, and stands still for a player at its screen. Each
- * test has its own plot ({@link Homes#PLOT}).
+ * gets up in the morning, opens doors on its way, and stands still for a player at its screen. With
+ * its bed out of reach, in another dimension or with no path to it, it spends the night without it
+ * and keeps it. Each test has its own plot ({@link Homes#PLOT}).
  */
 public class DayAndNightServerGameTest {
     /** By day it moves, and stays around its bed: within the reach it claims beds from. */
@@ -113,6 +118,80 @@ public class DayAndNightServerGameTest {
     }
 
     /**
+     * Its bed in another dimension, it spends the night as a companion without a bed and keeps its
+     * bed: under a roof, it ambles where it stands.
+     */
+    @GameTest(structure = Homes.PLOT, environment = Homes.NIGHT, maxTicks = 400)
+    public void itsBedInAnotherDimensionItSpendsTheNightWithoutItAndKeepsIt(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        BlockPos middle = Homes.ground(helper, 0, 0);
+        roof(helper, middle);
+        Companion companion = Homes.companionAt(helper, middle);
+        GlobalPos bed = GlobalPos.of(Level.NETHER, middle);
+        companion.getBrain().setMemory(MemoryModuleType.HOME, bed);
+        Vec3 start = companion.position();
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(companion.getBrain().isActive(Activity.REST), "it does not rest at night");
+                    helper.assertTrue(
+                            companion.getBrain().hasMemoryValue(CompanionBrain.HOME_OUT_OF_REACH), "its bed is not out of reach");
+                    helper.assertTrue(horizontalDistance(companion.position(), start) > 0.5, "it does not amble");
+                })
+                .thenExecute(() -> {
+                    helper.assertValueEqual(companion.getBrain().getMemory(MemoryModuleType.HOME), Optional.of(bed), "its home");
+                    companion.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Its bed on a pillar it cannot climb, it walks to the pillar and tries for a minute, then gives
+     * up the night and keeps its bed; the next night it tries again.
+     */
+    @GameTest(structure = Homes.PLOT, environment = Homes.LONG_NIGHT, maxTicks = 2000)
+    public void itsBedOutOfReachItGivesUpTheNightKeepsItAndTriesAgainTheNextNight(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        BlockPos pillar = Homes.ground(helper, 8, 0);
+        for (int dy = 0; dy < 4; dy++) {
+            helper.getLevel().setBlockAndUpdate(pillar.above(dy), Blocks.STONE.defaultBlockState());
+            helper.getLevel().setBlockAndUpdate(pillar.east().above(dy), Blocks.STONE.defaultBlockState());
+        }
+        BlockPos bed = Homes.placeBed(helper, pillar.above(4), Direction.EAST);
+        Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
+        Homes.giveHome(helper, companion, bed);
+        long start = helper.getLevel().getGameTime();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(
+                        companion.getBrain().hasMemoryValue(CompanionBrain.HOME_OUT_OF_REACH), "it did not give up its bed tonight"))
+                .thenExecute(() -> helper.assertTrue(
+                        helper.getLevel().getGameTime() - start >= 1200,
+                        "it gave up after " + (helper.getLevel().getGameTime() - start) + " ticks, before a minute"))
+                .thenExecuteFor(100, () -> {
+                    helper.assertValueEqual(Homes.home(companion), Optional.of(bed), "its home");
+                    helper.assertTrue(!walksTo(companion, bed), "it still walks to its bed");
+                })
+                .thenExecute(() -> {
+                    long now = Homes.clock(helper);
+                    Homes.setClock(helper, now - Math.floorMod(now, 24000L) + 24000L + 1000L);
+                })
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(companion.getBrain().isActive(Activity.IDLE), "it is not idle in the morning");
+                    helper.assertTrue(
+                            !companion.getBrain().hasMemoryValue(CompanionBrain.HOME_OUT_OF_REACH), "its bed is still out of reach");
+                })
+                .thenExecute(() -> Homes.setClock(helper, Homes.clock(helper) + 12000L))
+                .thenWaitUntil(() -> {
+                    helper.assertTrue(companion.getBrain().isActive(Activity.REST), "it does not rest the next night");
+                    helper.assertTrue(walksTo(companion, bed), "it does not walk to its bed the next night");
+                })
+                .thenExecute(() -> {
+                    helper.assertValueEqual(Homes.home(companion), Optional.of(bed), "its home the next night");
+                    companion.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
      * It stands where it is and looks at a player while the player has its screen open, then walks on
      * once the screen is closed.
      */
@@ -150,6 +229,23 @@ public class DayAndNightServerGameTest {
                     companion.discard();
                 })
                 .thenSucceed();
+    }
+
+    /** Whether {@code companion} walks to the bed of {@code head}. */
+    private static boolean walksTo(Companion companion, BlockPos head) {
+        return companion.getBrain().getMemory(MemoryModuleType.WALK_TARGET)
+                .map(WalkTarget::getTarget)
+                .filter(target -> target.currentBlockPosition().equals(head))
+                .isPresent();
+    }
+
+    /** A roof of stone 3 blocks over the ground around {@code middle}, 9 by 9: no sky above. */
+    private static void roof(GameTestHelper helper, BlockPos middle) {
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                helper.getLevel().setBlockAndUpdate(middle.offset(dx, 3, dz), Blocks.STONE.defaultBlockState());
+            }
+        }
     }
 
     private static double horizontalDistance(Vec3 a, Vec3 b) {

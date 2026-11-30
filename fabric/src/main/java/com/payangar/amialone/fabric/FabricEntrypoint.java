@@ -2,6 +2,7 @@ package com.payangar.amialone.fabric;
 
 import com.payangar.amialone.CommonEntrypoint;
 import com.payangar.amialone.behaviour.Beds;
+import com.payangar.amialone.behaviour.CompanionBrain;
 import com.payangar.amialone.companion.Companions;
 import com.payangar.amialone.debug.Debug;
 import com.payangar.amialone.vendor.network.FabricNetwork;
@@ -13,6 +14,7 @@ public final class FabricEntrypoint implements ModInitializer {
     public void onInitialize() {
         FabricNetwork.register(CommonEntrypoint.NETWORK);
         CommonEntrypoint.init();
+        CompanionBrain.register();
         Companions.register();
         Beds.register();
         Debug.register();
