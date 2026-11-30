@@ -6,5 +6,6 @@
     "translate": "container.am_i_alone.companion.attributes.label.movement_speed"
   },
   "format": "percent_of_default",
-  "shown": "always"
+  "shown": "always",
+  "colour_threshold": 0.5
 }

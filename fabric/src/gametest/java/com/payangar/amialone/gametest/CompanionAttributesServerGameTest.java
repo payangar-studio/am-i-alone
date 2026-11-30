@@ -76,7 +76,8 @@ public class CompanionAttributesServerGameTest {
             new Shipped("fall_damage_multiplier", "hazards", 50, "percent", "when_changed"));
 
     /** The shipped entries' colour thresholds; the others have none. */
-    private static final Map<String, Double> THRESHOLDS = Map.of("attack_damage", 1.0, "attack_speed", 1.0);
+    private static final Map<String, Double> THRESHOLDS =
+            Map.of("attack_damage", 1.0, "attack_speed", 1.0, "movement_speed", 0.5);
 
     /**
      * An entry the gametest mod ships, for a value the mod does not compute

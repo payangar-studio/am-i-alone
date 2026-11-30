@@ -34,8 +34,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
  * @param label its short label; the attribute's or the value's own name when absent
  * @param format how its value reads
  * @param shown when it is shown
- * @param colourThreshold what an attribute's value is coloured against, instead of the attribute's
- *     default
+ * @param colourThreshold what an attribute's value is coloured against, and the 100% of a percentage
+ *     of its default, instead of the attribute's default
  */
 public record CompanionAttribute(
         Either<ResourceKey<Attribute>, Identifier> source,
@@ -118,7 +118,7 @@ public record CompanionAttribute(
         PLAIN("plain"),
         /** Tenfold, as vanilla's item tooltips show knockback resistance. */
         TIMES_TEN("times_ten"),
-        /** A percentage of the attribute's default: 100% is normal. */
+        /** A percentage of the attribute's default, or of the colour threshold: 100% is normal. */
         PERCENT_OF_DEFAULT("percent_of_default"),
         /** A multiplier, as a percentage. */
         PERCENT("percent");

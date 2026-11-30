@@ -112,11 +112,15 @@ public class CompanionClientGameTest implements FabricClientGameTest {
         return nameTag == null ? null : nameTag.getString();
     }
 
-    /** A companion three blocks in front of the player, facing them, with a fixed identity. */
+    /**
+     * A companion three blocks in front of the player, facing them, with a fixed identity. Without
+     * AI, so that it stays as placed: its Brain would turn its head to the player and walk away.
+     */
     private static UUID summonInFrontOfThePlayer(ServerPlayer player) {
         ServerLevel level = player.level();
         player.connection.teleport(player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F);
         Companion companion = (Companion) Companions.TYPE.create(level, EntitySpawnReason.COMMAND);
+        companion.setNoAi(true);
         companion.setAttached(Companions.IDENTITY, IDENTITY);
         companion.snapTo(player.getX(), player.getY(), player.getZ() + 3.0, 180.0F, 0.0F);
         companion.setYHeadRot(180.0F);
