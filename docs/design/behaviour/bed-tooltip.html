@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Am I Alone? · Bed tooltip</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --fg: #1d1c1a; --muted: #5f5b53; --rule: #d9d5cc; --panel: #efede7;
+    --accent: #3f7d3a;
+    --anchored: #3f7d3a; --anchored-bg: #e3efe0;
+    --anchor: #2f62a8; --anchor-bg: #e1e9f5;
+    --core: #8a5a12; --core-bg: #f4e8d3;
+    --client: #6b4aa0; --client-bg: #ece5f6;
+    --fact: #2f62a8; --decision: #3f7d3a; --question: #a8452f;
+    --game: #8a5a12; --build: #4b5563;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a39f96; --rule: #34322e; --panel: #201f1c;
+      --accent: #7cc36f;
+      --anchored: #7cc36f; --anchored-bg: #1f2e1c;
+      --anchor: #7aa7ea; --anchor-bg: #1b2433;
+      --core: #e0b064; --core-bg: #2e2516;
+      --client: #b79be6; --client-bg: #261f33;
+      --fact: #7aa7ea; --decision: #7cc36f; --question: #ee8a70;
+      --game: #e0b064; --build: #b7bec8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); max-width: 76rem; margin: 0 auto; }
+  aside.tree { border-right: 1px solid var(--rule); padding: 1.6rem 1rem 2rem 16px; font-size: 0.93rem; }
+  aside.tree .inner { position: sticky; top: 1rem; }
+  .tree-title { font-weight: 700; margin-bottom: 0.6rem; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul ul { padding-left: 0.9rem; border-left: 1px solid var(--rule); margin: 0.2rem 0 0.3rem 0.35rem; }
+  .tree li { margin: 0.22rem 0; }
+  .tree a { text-decoration: none; }
+  .tree a.here { color: var(--fg); font-weight: 700; }
+  details.tree-mobile { display: none; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.8rem; background: var(--panel); }
+  details.tree-mobile summary { cursor: pointer; font-weight: 600; }
+  main { padding: 1.6rem 16px 4rem 2rem; min-width: 0; }
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    aside.tree { display: none; }
+    details.tree-mobile { display: block; }
+    main { padding: 1.2rem 16px 3rem; }
+  }
+  .crumbs { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .crumbs a { text-decoration: none; }
+  h1 { margin: 0 0 0.3rem; font-size: 1.9rem; }
+  h2 { margin: 2.4rem 0 0.7rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); font-size: 1.35rem; }
+  h3 { margin: 1.7rem 0 0.5rem; font-size: 1.1rem; }
+  h2.part { display: flex; align-items: center; gap: 0.6rem; }
+  .ptag { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 0.15rem 0.55rem; border-radius: 4px; color: var(--bg); }
+  .ptag.game { background: var(--game); }
+  .ptag.build { background: var(--build); }
+  .kind { display: inline-block; font-size: 0.85rem; color: var(--muted); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 0.05rem 0.5rem; margin: 0.2rem 0 0.4rem; }
+  p { margin: 0.6rem 0; }
+  .lede { font-size: 1.08rem; }
+  .id, code { font-family: ui-monospace, "Cascadia Code", Menlo, monospace; font-size: 0.92em; }
+  .id { color: var(--muted); }
+  .table { overflow-x: auto; margin: 0.75rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); }
+  th { background: var(--panel); font-weight: 600; }
+  td:first-child { font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 0.05rem 0.4rem; border-radius: 3px; margin-right: 0.35rem;
+    vertical-align: 0.1em; color: var(--bg); }
+  .fact { background: var(--fact); } .decision { background: var(--decision); } .question { background: var(--question); }
+  .stmt { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid var(--rule); background: var(--panel); }
+  .stmt.is-question { border-left-color: var(--question); }
+  .stmt.is-decision { border-left-color: var(--decision); }
+  .stmt.is-fact { border-left-color: var(--fact); }
+  figure { margin: 1rem 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 600px; height: auto; display: block; }
+  svg text { fill: var(--fg); font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; font-size: 14px; }
+  svg .lane { font-weight: 700; font-size: 13px; }
+  svg .mark { font-weight: 700; font-size: 12px; fill: var(--bg); }
+  svg .box-anchored { fill: var(--anchored-bg); stroke: var(--anchored); stroke-width: 2; }
+  svg .box-anchor { fill: var(--anchor-bg); stroke: var(--anchor); stroke-width: 2; }
+  svg .box-core { fill: var(--core-bg); stroke: var(--core); stroke-width: 2; }
+  svg .box-client { fill: var(--client-bg); stroke: var(--client); stroke-width: 2; }
+  svg .box-plain { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
+  svg .box-todo { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+  svg .lifeline { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+  svg .ignored { stroke: var(--question); stroke-width: 1.6; fill: none; stroke-dasharray: 4 3; }
+  svg .dot { fill: var(--fg); }
+  figcaption { font-size: 0.92rem; color: var(--muted); margin-top: 0.4rem; }
+  ol.legend { padding-left: 1.4rem; } ol.legend li { margin: 0.35rem 0; }
+  ul.map { padding-left: 1.2rem; } ul.map li { margin: 0.4rem 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="tree"><div class="inner"><div class="tree-title">Design wiki</div><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html" class="here">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></aside>
+<main>
+<details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html" class="here">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
+<div class="crumbs"><a href="../index.html">Am I Alone?</a> › <a href="../behaviour/index.html">Behaviour</a> › Bed tooltip</div>
+<h1>Bed tooltip</h1>
+<p class="lede">What a player sees when aiming at a bed: whose bed it is.</p>
+<h2 class="part"><span class="ptag game">In game</span></h2>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>When a player aims at a bed within reach, on either half, a tooltip shows near the middle of the screen, drawn exactly as vanilla draws an item's tooltip (its background and frame).</div>
+
+<figure><svg viewBox="0 0 680 190" role="img"><title>The bed tooltip, near the middle of the screen</title>
+<rect x="0" y="0" width="680" height="190" style="fill: #5b7c99"/>
+<path d="M330,95 L350,95 M340,85 L340,105" style="stroke: #fff; stroke-width: 2"/>
+<rect x="362" y="106" width="196" height="56" rx="3" style="fill: #100010; stroke: #2a0060; stroke-width: 2"/>
+<text x="372" y="126" style="fill: #aaaaaa; font: 13px ui-monospace, monospace">Assigned bed</text>
+<rect x="380" y="136" width="14" height="14" style="fill: #b07a52"/>
+<rect x="382" y="141" width="4" height="2" style="fill: #fff"/><rect x="388" y="141" width="4" height="2" style="fill: #fff"/>
+<text x="400" y="148" style="fill: #ffffff; font: 13px ui-monospace, monospace">Aldric Fenwood</text>
+<circle class="dot" cx="580" cy="120" r="10"/><text x="580" y="124" text-anchor="middle" class="mark">1</text>
+<circle class="dot" cx="580" cy="146" r="10"/><text x="580" y="150" text-anchor="middle" class="mark">2</text>
+</svg><figcaption>A sketch, not a screenshot: the tooltip is vanilla's item tooltip frame.</figcaption></figure>
+<ol class="legend">
+<li>A gray header, "Assigned bed", not indented, as vanilla's "When in Main Hand:".</li>
+<li>Indented, the owner's face as an icon and their name in white, not bold.</li>
+</ol>
+
+<div class="table"><table><tr><th>The bed belongs to</th><th>Face</th><th>Name</th></tr><tr><td>A companion</td><td>Its skin's face, with the hat layer</td><td>Its displayed name: its name, or a name tag's</td></tr><tr><td>A villager</td><td>Its own face, built from its textures: skin, biome, profession, and its nose seen from the front</td><td>Its name tag's name if any, else vanilla's name for it: its profession ("Farmer"), "Villager" without one</td></tr></table></div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A free bed shows nothing. A taken bed whose owner the server cannot find shows nothing either (<a href="home.html">Home</a>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Any player within reach sees it, owner or not.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>It hides while a screen is open and while the HUD is hidden (F1).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>It follows changes within a second: a bed claimed, freed or renamed while the player keeps aiming at it updates by itself.</div>
+
+<div class="stmt is-question"><span class="tag question">Question</span>A baby villager's face. Babies get beds too (vanilla gives one to each child, <code>VillagerMakeLove.java:114-116</code>). Showing a baby's face takes a baby flag in the server's answer and the baby textures (<code>VillagerRenderer.java:16</code>, <code>VillagerProfessionLayer.java:65</code>); without it, a baby shows an adult's face.</div>
+
+<h2 class="part"><span class="ptag build">How it is built</span></h2>
+<h3>Who asks, who answers</h3>
+<p>The client does not know who owns a bed: the owner lives in a Brain on the server (<a href="home.html">Home</a>). It asks.</p>
+<figure><svg viewBox="0 0 680 330" role="img"><title>How the client learns who owns the bed under the crosshair</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<text x="120" y="24" text-anchor="middle" class="lane">Client</text>
+<text x="520" y="24" text-anchor="middle" class="lane">Server</text>
+<path class="lifeline" d="M120,34 L120,320"/>
+<path class="lifeline" d="M520,34 L520,320"/>
+<rect class="box-client" x="40" y="44" width="210" height="40" rx="6"/>
+<text x="145" y="69" text-anchor="middle" class="small">crosshair lands on a bed: its head</text>
+<circle class="dot" cx="24" cy="64" r="10"/><text x="24" y="68" text-anchor="middle" class="mark">1</text>
+<path class="line" d="M120,108 L518,108" marker-end="url(#a)"/>
+<text x="320" y="102" text-anchor="middle" class="small">BedOwnerRequest(head), if the server has the channel</text>
+<circle class="dot" cx="134" cy="122" r="10"/><text x="134" y="126" text-anchor="middle" class="mark">2</text>
+<rect class="box-core" x="380" y="126" width="290" height="66" rx="6"/>
+<text x="525" y="146" text-anchor="middle" class="small">within reach + 1 and loaded? a bed's head?</text>
+<text x="525" y="162" text-anchor="middle" class="small">not answered this player in a few ticks?</text>
+<text x="525" y="178" text-anchor="middle" class="small">find the owner (Home)</text>
+<circle class="dot" cx="364" cy="140" r="10"/><text x="364" y="144" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M520,214 L122,214" marker-end="url(#a)"/>
+<text x="320" y="208" text-anchor="middle" class="small">BedOwnerInfo(head, owner or none)</text>
+<circle class="dot" cx="506" cy="228" r="10"/><text x="506" y="232" text-anchor="middle" class="mark">4</text>
+<rect class="box-client" x="40" y="230" width="210" height="40" rx="6"/>
+<text x="145" y="255" text-anchor="middle" class="small">draws the tooltip while aimed</text>
+<circle class="dot" cx="24" cy="250" r="10"/><text x="24" y="254" text-anchor="middle" class="mark">5</text>
+<path class="line" d="M120,300 L518,300" marker-end="url(#a)"/>
+<text x="320" y="294" text-anchor="middle" class="small">again every second while the crosshair stays on it</text>
+</svg></figure>
+<ol class="legend">
+<li>The client takes the bed's head, where the point of interest is, from either half, as the bed itself does (<code>AbstractBedBlock.java:86-92</code>).</li>
+<li>It sends only when the server has the channel (<code>ClientPlayNetworking.canSend</code>): on a server without the mod, nothing is sent and nothing shows.</li>
+<li>The server checks the request as vanilla checks a pick-block: within the player's block reach plus one block, and loaded (<code>ServerGamePacketListenerImpl.java:704-705</code>); then that it holds a bed's head. It answers each player at most once every few ticks and drops the requests in between. Then it finds the owner (<a href="home.html">Home</a>).</li>
+<li>The answer carries the bed's head and the owner, if found.</li>
+<li>The client keeps the last answer and shows it while the crosshair stays on the bed of that head.</li>
+</ol>
+
+<div class="table"><table><tr><th>Packet</th><th>Direction</th><th>Carries</th></tr><tr><td><code>BedOwnerRequest</code></td><td>Client to server</td><td>The bed's head position</td></tr><tr><td><code>BedOwnerInfo</code></td><td>Server to client</td><td>The bed's head position; no owner, or a companion (displayed name, identity), or a villager (displayed name, biome type, profession)</td></tr></table></div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The server sends the names it would display, already resolved (<code>getDisplayName</code>), so a name tag shows on the tooltip as everywhere else. The companion's identity gives the client its skin variant (<a href="../companion/identity.html">Identity, names and skins</a>).</div>
+
+<h3>Drawing</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Vanilla's <code>setTooltipForNextFrame</code> only stores the tooltip (<code>GuiGraphicsExtractor.java:1191-1206</code>); it is drawn by <code>extractDeferredElements</code> (<code>GuiGraphicsExtractor.java:1259-1277</code>), which only a screen calls (<code>Screen.java:117</code>). Without a screen, it never draws.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The tooltip is a Fabric HUD element attached after the crosshair (<code>HudElementRegistry.attachElementAfter</code>, <code>VanillaHudElements.CROSSHAIR</code>). It calls <code>GuiGraphicsExtractor.tooltip</code> directly (<code>GuiGraphicsExtractor.java:1208</code>), which draws vanilla's background and frame (<code>TooltipRenderUtil.extractTooltipBackground</code>, <code>GuiGraphicsExtractor.java:1235</code>). It draws nothing while a screen is open or while the HUD is hidden (<code>Hud.isHidden</code>, <code>Hud.java:206-212</code>, <code>223</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The tooltip's lines, as vanilla's idiom: the header, a text in gray, as the slot headers of an item's tooltip (<code>ItemStack.java:970</code>); then the owner, a tooltip component of the mod: an indent of one space, as vanilla indents an attribute's base line (<code>ItemAttributeModifiers.java:185</code>), the face icon, then the name in white.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion's face is vanilla's player face, drawn with <code>PlayerFaceExtractor.extractRenderState</code> from its skin variant's texture, hat layer on (<code>PlayerFaceExtractor.java:37-53</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A villager's face is composed from the textures its renderer layers, in the same order: the base skin (<code>VillagerRenderer.java:15</code>), then its biome type, then its profession unless it has none (<code>VillagerProfessionLayer.java:65-72</code>, paths at <code>:84-86</code>). From each, the head's front face (8 by 10 at 8,8 on the 64 by 64 texture, <code>VillagerModel.java:34</code>) and the hat's (at 40,8, <code>VillagerModel.java:35-36</code>), the hat following the renderer's rule between the type's and the profession's hats (<code>VillagerProfessionLayer.java:62-69</code>); then the nose's front face (2 by 4 at 26,2), centred and 7 pixels down the face, where the model puts it (<code>VillagerModel.java:41</code>). A screenshot test proves the icon.</div>
+</main>
+</div>
+</body>
+</html>

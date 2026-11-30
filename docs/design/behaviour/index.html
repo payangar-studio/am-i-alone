@@ -103,44 +103,101 @@
 </head>
 <body>
 <div class="layout">
-<aside class="tree"><div class="inner"><div class="tree-title">Design wiki</div><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html" class="here">Behaviour</a></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></aside>
+<aside class="tree"><div class="inner"><div class="tree-title">Design wiki</div><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html" class="here">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></aside>
 <main>
-<details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html" class="here">Behaviour</a></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
+<details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html" class="here">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
 <div class="crumbs"><a href="../index.html">Am I Alone?</a> › Behaviour</div>
 <h1>Behaviour</h1>
-<div class="kind">Not designed yet</div>
-<h2 class="part"><span class="ptag game">In game</span></h2><p>What a companion does on its own, according to its mode: follow its owner, stay, wander, stay around its home, and behaviours that depend on what it is doing.</p>
-<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion stops while a player interacts with it. Its screen stays open only while the player is within reach (<a href="../companion/inventory.html">Inventory</a>), and a companion that walks away closes it (seen on the prototype).</div>
-<h2 class="part"><span class="ptag build">How it is built</span></h2><p>What is known, at the macro level:</p>
-<figure><svg viewBox="0 0 680 230" role="img"><title>From the Brain's intentions to vanilla's movement</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
-<rect class="box-todo" x="20" y="40" width="180" height="110" rx="8"/>
-<text x="110" y="66" text-anchor="middle" class="title">Brain</text>
-<text x="110" y="88" text-anchor="middle" class="small">memories, sensors,</text>
-<text x="110" y="104" text-anchor="middle" class="small">activities: walk target,</text>
-<text x="110" y="120" text-anchor="middle" class="small">look target</text>
-<circle class="dot" cx="36" cy="56" r="10"/><text x="36" y="60" text-anchor="middle" class="mark">1</text>
-<rect class="box-plain" x="250" y="40" width="180" height="110" rx="8"/>
-<text x="340" y="66" text-anchor="middle" class="title">Brain sinks</text>
-<text x="340" y="88" text-anchor="middle" class="small">MoveToTargetSink,</text>
-<text x="340" y="104" text-anchor="middle" class="small">LookAtTargetSink</text>
-<circle class="dot" cx="266" cy="56" r="10"/><text x="266" y="60" text-anchor="middle" class="mark">2</text>
-<rect class="box-core" x="480" y="40" width="180" height="110" rx="8"/>
-<text x="570" y="66" text-anchor="middle" class="title">Motor (vanilla's)</text>
-<text x="570" y="88" text-anchor="middle" class="small">navigation, move, look</text>
-<text x="570" y="104" text-anchor="middle" class="small">and jump controls</text>
-<circle class="dot" cx="496" cy="56" r="10"/><text x="496" y="60" text-anchor="middle" class="mark">3</text>
-<path class="line" d="M200,95 L248,95" marker-end="url(#a)"/>
-<path class="line" d="M430,95 L478,95" marker-end="url(#a)"/>
-<text x="340" y="190" text-anchor="middle" class="small">every box from 2 on is typed Mob or PathfinderMob, and works on the companion as it is</text>
-</svg><figcaption>Dashed: not designed yet.</figcaption></figure>
+<div class="kind">First brick designed: home, day and night, bed tooltip</div>
+<p class="lede">What a companion does on its own. Its first brick is designed: a home, a day and a night, the same whether the companion has an owner or not. Following and the owner's orders come later.</p>
+<h2 class="part"><span class="ptag game">In game</span></h2>
+<p>A companion lives like a villager. It claims a bed in the village it lives in: that bed is its home. By day it strolls around it, looks at the players who pass and opens the doors on its way. At night it walks back to its bed and sleeps there, then gets up in the morning. A player who aims at a bed sees whose it is.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>For now, companions live in villages, where the beds are (<a href="../places/index.html">Where companions live</a>). Until the places are designed, they appear by <code>/summon</code>.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Owned or not, a companion behaves the same in this brick. Recruiting it changes nothing in its day: it keeps its bed and its habits until its owner can give it orders.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion stops and looks at the player while that player has its screen or its recruitment screen open (<a href="day-and-night.html">Day and night</a>). Its screens stay open only within reach (<a href="../companion/screen.html">The companion's screen</a>), and the prototype showed a walking companion closing them.</div>
+
+<h3>Sub-pages</h3>
+<div class="table"><table><tr><th>Page</th><th>What it answers</th></tr><tr><td><a href="home.html">Home</a></td><td>How a companion gets a bed, when it loses it, and how the server finds who owns a bed</td></tr><tr><td><a href="day-and-night.html">Day and night</a></td><td>What it does by day and by night, its speed, and why it stops for a player at its screen</td></tr><tr><td><a href="bed-tooltip.html">Bed tooltip</a></td><td>What a player sees when aiming at a bed, and how the client learns it</td></tr></table></div>
+
+<h2 class="part"><span class="ptag build">How it is built</span></h2>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion has a vanilla Brain, the AI system of villagers and piglins (memories, sensors, activities), with three activities: core (always on), idle (the day) and rest (the night). Vanilla's villager schedule switches between idle and rest. The motor is vanilla's own, since the companion is a <code>PathfinderMob</code>: navigation, move, look and jump controls, driven by <code>MoveToTargetSink</code> and <code>LookAtTargetSink</code>.</div>
+
+<figure><svg viewBox="0 0 680 380" role="img"><title>The parts of a companion's behaviour and how they fit</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-plain" x="10" y="40" width="180" height="62" rx="8"/>
+<text x="100" y="66" text-anchor="middle" class="title">Schedule</text>
+<text x="100" y="86" text-anchor="middle" class="small">villager_activity, time of day</text>
+<circle class="dot" cx="24" cy="54" r="10"/><text x="24" y="58" text-anchor="middle" class="mark">1</text>
+<path class="line" d="M190,71 L248,71" marker-end="url(#a)"/>
+<text x="219" y="62" text-anchor="middle" class="small">idle</text>
+<text x="219" y="90" text-anchor="middle" class="small">or rest</text>
+<rect class="box-core" x="250" y="10" width="200" height="210" rx="8"/>
+<text x="350" y="34" text-anchor="middle" class="title">Brain (server)</text>
+<rect class="box-plain" x="262" y="46" width="176" height="48" rx="6"/>
+<text x="350" y="66" text-anchor="middle">Core</text>
+<text x="350" y="84" text-anchor="middle" class="small">doors, swim, claim a bed</text>
+<rect class="box-plain" x="262" y="102" width="84" height="48" rx="6"/>
+<text x="304" y="122" text-anchor="middle">Idle</text>
+<text x="304" y="140" text-anchor="middle" class="small">by day</text>
+<rect class="box-plain" x="354" y="102" width="84" height="48" rx="6"/>
+<text x="396" y="122" text-anchor="middle">Rest</text>
+<text x="396" y="140" text-anchor="middle" class="small">at night</text>
+<text x="350" y="176" text-anchor="middle" class="small">memories: HOME, walk and</text>
+<text x="350" y="192" text-anchor="middle" class="small">look targets, slept, woken</text>
+<circle class="dot" cx="266" cy="24" r="10"/><text x="266" y="28" text-anchor="middle" class="mark">2</text>
+<rect class="box-anchored" x="490" y="20" width="180" height="62" rx="8"/>
+<text x="580" y="46" text-anchor="middle" class="title">Its bed</text>
+<text x="580" y="66" text-anchor="middle" class="small">a home point, one ticket</text>
+<circle class="dot" cx="504" cy="34" r="10"/><text x="504" y="38" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M450,51 L488,51" marker-end="url(#a)"/>
+<text x="580" y="100" text-anchor="middle" class="small">takes its ticket; HOME = its head</text>
+<rect class="box-plain" x="490" y="140" width="180" height="62" rx="8"/>
+<text x="580" y="166" text-anchor="middle" class="title">Open screens</text>
+<text x="580" y="186" text-anchor="middle" class="small">its screen, recruitment screen</text>
+<circle class="dot" cx="504" cy="154" r="10"/><text x="504" y="158" text-anchor="middle" class="mark">4</text>
+<path class="line" d="M488,171 L452,171" marker-end="url(#a)"/>
+<text x="580" y="220" text-anchor="middle" class="small">it stops, looks at the player</text>
+<rect class="box-plain" x="250" y="270" width="200" height="56" rx="8"/>
+<text x="350" y="294" text-anchor="middle" class="title">Vanilla's motor</text>
+<text x="350" y="314" text-anchor="middle" class="small">sinks, navigation, controls</text>
+<circle class="dot" cx="266" cy="284" r="10"/><text x="266" y="288" text-anchor="middle" class="mark">5</text>
+<path class="line" d="M350,220 L350,268" marker-end="url(#a)"/>
+<text x="358" y="250" class="small">walk and look targets</text>
+<rect class="box-client" x="10" y="200" width="180" height="56" rx="8"/>
+<text x="100" y="224" text-anchor="middle" class="title">Bed tooltip (client)</text>
+<text x="100" y="244" text-anchor="middle" class="small">whose bed is this?</text>
+<circle class="dot" cx="24" cy="214" r="10"/><text x="24" y="218" text-anchor="middle" class="mark">6</text>
+<path class="line" d="M190,214 L248,190" marker-end="url(#a)"/>
+<text x="100" y="276" text-anchor="middle" class="small">the server reads HOME</text>
+<text x="100" y="292" text-anchor="middle" class="small">in the Brains around the bed</text>
+<text x="340" y="362" text-anchor="middle" class="small">orange: the companion on the server · purple: the client · green: a block of the world</text>
+</svg><figcaption>One companion's behaviour, owned or not.</figcaption></figure>
 <ol class="legend">
-<li><strong>The Brain</strong>: vanilla's AI system of villagers and piglins (memories, sensors, activities). It accepts any living entity, a companion included. Vanilla already has a memory for a home (<code>MemoryModuleType.HOME</code>) and activities such as idle, work, rest and fight.</li>
-<li>The Brain behaviours that turn its targets into orders for the motor: <code>MoveToTargetSink</code> and <code>LookAtTargetSink</code>.</li>
-<li><strong>The motor</strong> turns those orders into movement (move, jump, turn).</li>
+<li><strong>Schedule</strong>: vanilla's villager timeline sets idle by day and rest at night (<a href="day-and-night.html">Day and night</a>).</li>
+<li><strong>The Brain</strong>: vanilla's AI system, with three activities: core, idle and rest. Vanilla's behaviours where they fit, small copies where they are typed <code>Villager</code>.</li>
+<li><strong>Its bed</strong>: claimed as a villager claims one, kept until it is broken (<a href="home.html">Home</a>).</li>
+<li><strong>Open screens</strong>: while a player has one of its screens open, it stops and looks at them (<a href="day-and-night.html">Day and night</a>).</li>
+<li><strong>The motor</strong>: vanilla's own, since the companion is a <code>PathfinderMob</code> (<a href="../companion/entity.html">The entity</a>).</li>
+<li><strong>The bed tooltip</strong>: the client asks the server who owns the bed under the crosshair (<a href="bed-tooltip.html">Bed tooltip</a>).</li>
 </ol>
-<div class="stmt is-decision"><span class="tag decision">Decision</span>The motor is vanilla's own, since the companion is a <code>PathfinderMob</code> (<a href="../companion/entity.html">The entity</a>): its navigation, its move, look and jump controls, and the random positions (<code>LandRandomPos</code>, <code>DefaultRandomPos</code>). The Brain sinks work on it as they are.</div>
-<div class="stmt is-question"><span class="tag question">Question</span>Designed with the first behaviour that moves (follow): its movement speed, since the living entity's default, 0.7, makes it walk about three times as fast as a zombie (0.23, seen on the prototype); moving a following companion to another dimension, an ordinary entity, with its ticket moved to the new dimension.</div>
+
+<div class="table"><table><tr><th>Part</th><th>What it holds</th><th>Detail</th></tr><tr><td>Memories</td><td><code>HOME</code> (its bed), the walk and look targets, <code>LAST_SLEPT</code>, <code>LAST_WOKEN</code></td><td><a href="home.html">Home</a>, <a href="day-and-night.html">Day and night</a></td></tr><tr><td>Core activity</td><td>Swim, doors, the two sinks, wake up, claim a bed, forget a broken bed, stop for an open screen</td><td><a href="home.html">Home</a>, <a href="day-and-night.html">Day and night</a></td></tr><tr><td>Idle activity</td><td>Stroll around its bed, look at players</td><td><a href="day-and-night.html">Day and night</a></td></tr><tr><td>Rest activity</td><td>Walk to its bed, sleep</td><td><a href="day-and-night.html">Day and night</a></td></tr><tr><td>Schedule</td><td>Vanilla's <code>villager_activity</code></td><td><a href="day-and-night.html">Day and night</a></td></tr></table></div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Most behaviours are vanilla's, reused as they are: they are typed <code>LivingEntity</code>, <code>Mob</code> or <code>PathfinderMob</code>. The few typed <code>Villager</code>, or that release a bed when a companion must keep it, are replaced by small copies of the mod's own.</div>
+
+<h2>Open questions</h2>
+<div class="stmt is-question"><span class="tag question">Question</span>Following its owner, and moving a following companion to another dimension: an ordinary entity, with its ticket moved to the new dimension.</div>
+
+<div class="stmt is-question"><span class="tag question">Question</span>The word for an owner's order: "mode" clashes with Minecraft's game mode. The pages keep "mode" until a word is chosen.</div>
+
+<div class="stmt is-question"><span class="tag question">Question</span>A player choosing a companion's bed: a "Choose a bed" button on the companion's screen, then a click on the bed (<a href="home.html">Home</a>).</div>
+
 <div class="stmt is-question"><span class="tag question">Question</span>Whether hostile mobs attack a companion: vanilla's hostile mobs aim at players, which a companion is not on the server (inferred, not checked).</div>
+
+<div class="stmt is-question"><span class="tag question">Question</span>What a sleeping companion does when a player opens its screen (<a href="day-and-night.html">Day and night</a>).</div>
+
+<p>Resolved: its movement speed, a villager's (<a href="day-and-night.html">Day and night</a>).</p>
 </main>
 </div>
 </body>

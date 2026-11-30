@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Am I Alone? · Home</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --fg: #1d1c1a; --muted: #5f5b53; --rule: #d9d5cc; --panel: #efede7;
+    --accent: #3f7d3a;
+    --anchored: #3f7d3a; --anchored-bg: #e3efe0;
+    --anchor: #2f62a8; --anchor-bg: #e1e9f5;
+    --core: #8a5a12; --core-bg: #f4e8d3;
+    --client: #6b4aa0; --client-bg: #ece5f6;
+    --fact: #2f62a8; --decision: #3f7d3a; --question: #a8452f;
+    --game: #8a5a12; --build: #4b5563;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a39f96; --rule: #34322e; --panel: #201f1c;
+      --accent: #7cc36f;
+      --anchored: #7cc36f; --anchored-bg: #1f2e1c;
+      --anchor: #7aa7ea; --anchor-bg: #1b2433;
+      --core: #e0b064; --core-bg: #2e2516;
+      --client: #b79be6; --client-bg: #261f33;
+      --fact: #7aa7ea; --decision: #7cc36f; --question: #ee8a70;
+      --game: #e0b064; --build: #b7bec8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); max-width: 76rem; margin: 0 auto; }
+  aside.tree { border-right: 1px solid var(--rule); padding: 1.6rem 1rem 2rem 16px; font-size: 0.93rem; }
+  aside.tree .inner { position: sticky; top: 1rem; }
+  .tree-title { font-weight: 700; margin-bottom: 0.6rem; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul ul { padding-left: 0.9rem; border-left: 1px solid var(--rule); margin: 0.2rem 0 0.3rem 0.35rem; }
+  .tree li { margin: 0.22rem 0; }
+  .tree a { text-decoration: none; }
+  .tree a.here { color: var(--fg); font-weight: 700; }
+  details.tree-mobile { display: none; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.8rem; background: var(--panel); }
+  details.tree-mobile summary { cursor: pointer; font-weight: 600; }
+  main { padding: 1.6rem 16px 4rem 2rem; min-width: 0; }
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    aside.tree { display: none; }
+    details.tree-mobile { display: block; }
+    main { padding: 1.2rem 16px 3rem; }
+  }
+  .crumbs { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .crumbs a { text-decoration: none; }
+  h1 { margin: 0 0 0.3rem; font-size: 1.9rem; }
+  h2 { margin: 2.4rem 0 0.7rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); font-size: 1.35rem; }
+  h3 { margin: 1.7rem 0 0.5rem; font-size: 1.1rem; }
+  h2.part { display: flex; align-items: center; gap: 0.6rem; }
+  .ptag { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 0.15rem 0.55rem; border-radius: 4px; color: var(--bg); }
+  .ptag.game { background: var(--game); }
+  .ptag.build { background: var(--build); }
+  .kind { display: inline-block; font-size: 0.85rem; color: var(--muted); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 0.05rem 0.5rem; margin: 0.2rem 0 0.4rem; }
+  p { margin: 0.6rem 0; }
+  .lede { font-size: 1.08rem; }
+  .id, code { font-family: ui-monospace, "Cascadia Code", Menlo, monospace; font-size: 0.92em; }
+  .id { color: var(--muted); }
+  .table { overflow-x: auto; margin: 0.75rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); }
+  th { background: var(--panel); font-weight: 600; }
+  td:first-child { font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 0.05rem 0.4rem; border-radius: 3px; margin-right: 0.35rem;
+    vertical-align: 0.1em; color: var(--bg); }
+  .fact { background: var(--fact); } .decision { background: var(--decision); } .question { background: var(--question); }
+  .stmt { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid var(--rule); background: var(--panel); }
+  .stmt.is-question { border-left-color: var(--question); }
+  .stmt.is-decision { border-left-color: var(--decision); }
+  .stmt.is-fact { border-left-color: var(--fact); }
+  figure { margin: 1rem 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 600px; height: auto; display: block; }
+  svg text { fill: var(--fg); font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; font-size: 14px; }
+  svg .lane { font-weight: 700; font-size: 13px; }
+  svg .mark { font-weight: 700; font-size: 12px; fill: var(--bg); }
+  svg .box-anchored { fill: var(--anchored-bg); stroke: var(--anchored); stroke-width: 2; }
+  svg .box-anchor { fill: var(--anchor-bg); stroke: var(--anchor); stroke-width: 2; }
+  svg .box-core { fill: var(--core-bg); stroke: var(--core); stroke-width: 2; }
+  svg .box-client { fill: var(--client-bg); stroke: var(--client); stroke-width: 2; }
+  svg .box-plain { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
+  svg .box-todo { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+  svg .lifeline { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+  svg .ignored { stroke: var(--question); stroke-width: 1.6; fill: none; stroke-dasharray: 4 3; }
+  svg .dot { fill: var(--fg); }
+  figcaption { font-size: 0.92rem; color: var(--muted); margin-top: 0.4rem; }
+  ol.legend { padding-left: 1.4rem; } ol.legend li { margin: 0.35rem 0; }
+  ul.map { padding-left: 1.2rem; } ul.map li { margin: 0.4rem 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="tree"><div class="inner"><div class="tree-title">Design wiki</div><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html" class="here">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></aside>
+<main>
+<details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html" class="here">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
+<div class="crumbs"><a href="../index.html">Am I Alone?</a> › <a href="../behaviour/index.html">Behaviour</a> › Home</div>
+<h1>Home</h1>
+<p class="lede">A companion's home is a bed, which it claims and keeps as a villager does, except that only breaking the bed takes it away.</p>
+<h2 class="part"><span class="ptag game">In game</span></h2>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion's home is a bed, exactly as a villager's. On its own, it claims the closest free bed within 48 blocks that it can walk to. A bed has one owner: two companions never share one, nor a companion and a villager.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion takes a free bed whether villagers sleep in that village or not. A villager who has no bed yet may find the free beds taken by companions: accepted.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion with no free bed around has no home. It wanders, as by day, and keeps looking: once a bed is placed or freed within reach, it takes it.</div>
+
+<figure><svg viewBox="0 0 680 300" role="img"><title>A companion's home: its states and what moves it from one to the other</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-plain" x="20" y="90" width="170" height="70" rx="8"/>
+<text x="105" y="120" text-anchor="middle" class="title">No home</text>
+<text x="105" y="140" text-anchor="middle" class="small">wanders, keeps looking</text>
+<circle class="dot" cx="34" cy="104" r="10"/><text x="34" y="108" text-anchor="middle" class="mark">1</text>
+<rect class="box-anchored" x="440" y="90" width="200" height="70" rx="8"/>
+<text x="540" y="120" text-anchor="middle" class="title">Has a bed</text>
+<text x="540" y="140" text-anchor="middle" class="small">HOME set, ticket taken</text>
+<circle class="dot" cx="454" cy="104" r="10"/><text x="454" y="108" text-anchor="middle" class="mark">2</text>
+<path class="line" d="M190,105 L438,105" marker-end="url(#a)"/>
+<text x="314" y="98" text-anchor="middle" class="small">a free bed within 48 blocks it can walk to</text>
+<path class="line" d="M438,145 L192,145" marker-end="url(#a)"/>
+<text x="314" y="162" text-anchor="middle" class="small">the bed is broken (seen within 16 blocks)</text>
+<path class="line" d="M500,90 C480,30 600,30 580,88" marker-end="url(#a)"/>
+<text x="540" y="22" text-anchor="middle" class="small">keeps it: a player sleeps in it, out of reach,</text>
+<text x="540" y="36" text-anchor="middle" class="small">another dimension</text>
+<rect class="box-todo" x="250" y="220" width="180" height="56" rx="8"/>
+<text x="340" y="244" text-anchor="middle" class="title">Dead</text>
+<text x="340" y="264" text-anchor="middle" class="small">its bed's ticket is freed</text>
+<circle class="dot" cx="264" cy="234" r="10"/><text x="264" y="238" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M520,160 C520,220 470,248 432,248" marker-end="url(#a)"/>
+<path class="line" d="M105,160 C105,220 210,248 248,248" marker-end="url(#a)"/>
+<text x="532" y="214" class="small">dies</text>
+<text x="92" y="214" text-anchor="end" class="small">dies</text>
+</svg></figure>
+<ol class="legend">
+<li><strong>No home</strong>: no free bed it can reach. It strolls, and tries again every one to two seconds.</li>
+<li><strong>Has a bed</strong>: the bed's single ticket is its own; no other companion or villager can take it.</li>
+<li><strong>Dead</strong>: it frees its bed, as a dying villager does.</li>
+</ol>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion loses its bed only when the bed is broken. Unlike a villager, it keeps it:</div>
+
+<div class="table"><table><tr><th>What happens</th><th>A villager</th><th>A companion</th></tr><tr><td>The bed is broken</td><td>Loses it</td><td>Loses it, and looks for another</td></tr><tr><td>A player sleeps in it</td><td>Loses it</td><td>Keeps it; it cannot lie down until the player gets up</td></tr><tr><td>It cannot reach the bed for a minute (1200 ticks)</td><td>Loses it</td><td>Keeps it, and tries again</td></tr><tr><td>It is in another dimension</td><td>Loses it</td><td>Keeps it</td></tr><tr><td>It dies</td><td>The bed is freed</td><td>The bed is freed</td></tr></table></div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A player cannot wake a sleeping companion by clicking its bed: the bed answers "This bed is occupied", as for a bed where another player sleeps. Vanilla only kicks villagers out. Accepted.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Accepted: a claimed bed makes its area a village, as a villager's bed does. A player with Bad Omen there starts a raid, and zombie sieges can happen there.</div>
+
+<h3>Examples</h3>
+<ul class="map">
+<li>A companion summoned in a village with three beds, two of them taken by villagers, claims the third within a couple of seconds.</li>
+<li>A player sleeps in that bed for a night. The companion stands beside it, then lies down once the player gets up. It still owns the bed in the morning.</li>
+<li>The player breaks the bed. The companion forgets it the next time it comes within 16 blocks of it, and claims another free bed if there is one.</li>
+</ul>
+<h2 class="part"><span class="ptag build">How it is built</span></h2>
+<h3>Claiming a bed</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion claims its bed with vanilla's <code>AcquirePoi</code> on <code>PoiTypes.HOME</code>, the same behaviour, the same bed test and the same memory (<code>MemoryModuleType.HOME</code>) as a villager (<code>VillagerGoalPackages.java:57</code>). It runs in the core activity, only while <code>HOME</code> is empty.</div>
+
+<p>How <code>AcquirePoi</code> works (<code>AcquirePoi.java:61-116</code>):</p>
+<ol class="legend">
+<li>Every 20 to 40 ticks (<code>:71-80</code>), it lists the closest free beds within 48 blocks (<code>SCAN_RANGE</code>, <code>:28</code>), at most 5 (<code>:96-99</code>), and keeps those that pass the bed test: a bed of the tag <code>villagers_can_sleep_on_bed</code>, nobody lying in it (<code>VillagerGoalPackages.java:64-67</code>).</li>
+<li>It asks the navigation for one path to any of them (<code>:102</code>, <code>:125-138</code>).</li>
+<li>If the path reaches a bed, it takes the bed's ticket and writes the bed in <code>HOME</code> (<code>:103-111</code>).</li>
+<li>Otherwise it remembers those beds and tries them again later, with a growing, jittered delay (<code>:113-115</code>).</li>
+</ol>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>The bed is a point of interest of type <code>home</code>, on the bed's head only (<code>PoiTypes.java:47-51</code>), with one ticket (<code>PoiTypes.java:115</code>). Taking the ticket is what keeps a second claimant away: <code>AcquirePoi</code> lists only points that still have a free ticket (<code>PoiManager.Occupancy.HAS_SPACE</code>, <code>AcquirePoi.java:97</code>).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Both halves are saved. <code>HOME</code> is saved with the companion's Brain (<code>MemoryModuleType.java:34</code> has a codec; <code>LivingEntity.java:757</code>, <code>:821</code>), the ticket with the point of interest (<code>PoiRecord.java:29-31</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>No entity event when it claims a bed (<code>Optional.empty()</code>). A villager sends event 14, green particles (<code>Villager.java:698</code>), which a client's player, the companion's facade, does not handle.</div>
+
+<h3>Keeping it</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Vanilla's villager loses its bed through two behaviours:</div>
+
+<div class="table"><table><tr><th>Behaviour</th><th>When it releases the bed</th><th>Where</th></tr><tr><td><code>ValidateNearbyPoi</code></td><td>Within 16 blocks: the point of interest is gone, or the bed is occupied while the villager is not sleeping (a player in it)</td><td><code>ValidateNearbyPoi.java:26-35</code></td></tr><tr><td><code>SetWalkTargetFromBlockMemory</code> (rest)</td><td>The bed is in another dimension, or unreachable for longer than 1200 ticks (<code>VillagerGoalPackages.java:127</code>), or 1000 tries find no position towards it</td><td><code>SetWalkTargetFromBlockMemory.java:28-53</code></td></tr></table></div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion uses neither. Its own validator, in the core activity, forgets <code>HOME</code> when the bed's point of interest is gone. It checks within 16 blocks of the bed and in its dimension, as <code>ValidateNearbyPoi</code> (<code>:26</code>), so it never loads a far chunk to check. An occupied bed changes nothing. Its own copy of <code>SetWalkTargetFromBlockMemory</code> walks it to its bed and never releases it: a bed in another dimension, or out of reach, gives no walk target that tick, and the next tries again. The vanilla one is typed <code>Villager</code> anyway (<code>SetWalkTargetFromBlockMemory.java:14</code>).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span><code>SleepInBed</code> refuses an occupied bed (<code>SleepInBed.java:60-63</code>), so a companion whose bed has a player in it stands beside it until the bed is free.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A player clicking an occupied bed only kicks out a sleeping <code>Villager</code> (<code>AbstractBedBlock.java:126-133</code>); otherwise they get "This bed is occupied" (<code>AbstractBedBlock.java:100-103</code>).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Edge case: a bed broken and placed again at the same spot while the companion is more than 16 blocks away is a new point of interest with a free ticket, which the companion still names in <code>HOME</code>. Another claimant may take it. Vanilla's villager has the same window.</div>
+
+<h3>Releasing it</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion frees its bed when it dies, as <code>Villager.die</code> does through <code>releaseAllPois</code> (<code>Villager.java:580-596</code>): with vanilla's guard that the point of interest still exists and is still a home (<code>Villager.java:609-625</code>), then <code>PoiManager.release</code>.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A companion removed without dying (discarded) keeps the ticket taken with no one behind it, as a discarded villager does. The bed tooltip shows nothing for such a bed (<a href="bed-tooltip.html">Bed tooltip</a>).</div>
+
+<h3>Village</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A section is a village centre when it holds an occupied point of interest of the <code>village</code> tag (<code>PoiManager.java:204-209</code>), which includes <code>home</code> (<code>PoiTypeTagsProvider.java:34</code>); <code>ServerLevel.isVillage</code> is within one section of one (<code>ServerLevel.java:1654-1664</code>). Vanilla reads it for Bad Omen (<code>BadOmenMobEffect.java:21</code>), raids (<code>Raid.java:287</code>) and zombie sieges (<code>VillageSiege.java:75</code>). A companion's bed counts as a villager's.</div>
+
+<h3>Who owns a bed</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A point of interest knows only that it is taken: its position, type and free tickets (<code>PoiRecord.java:12-27</code>). The owner is whoever has that bed in its <code>HOME</code>. Vanilla's own debug renderer finds owners that way, by looking for the bed in every Brain it knows (<code>PoiDebugRenderer.java:87-94</code>).</div>
+
+<figure><svg viewBox="0 0 680 250" role="img"><title>How the server finds who owns a bed</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-anchored" x="20" y="80" width="190" height="90" rx="8"/>
+<text x="115" y="106" text-anchor="middle" class="title">Bed's home point</text>
+<text x="115" y="126" text-anchor="middle" class="small">position, type,</text>
+<text x="115" y="142" text-anchor="middle" class="small">free tickets: 0</text>
+<text x="115" y="158" text-anchor="middle" class="small">(no owner field)</text>
+<circle class="dot" cx="34" cy="94" r="10"/><text x="34" y="98" text-anchor="middle" class="mark">1</text>
+<rect class="box-core" x="250" y="20" width="200" height="56" rx="8"/>
+<text x="350" y="44" text-anchor="middle" class="title">Companions</text>
+<text x="350" y="64" text-anchor="middle" class="small">loaded, within 48 blocks</text>
+<rect class="box-plain" x="250" y="96" width="200" height="56" rx="8"/>
+<text x="350" y="120" text-anchor="middle" class="title">Villagers</text>
+<text x="350" y="140" text-anchor="middle" class="small">loaded, within 48 blocks</text>
+<circle class="dot" cx="264" cy="34" r="10"/><text x="264" y="38" text-anchor="middle" class="mark">2</text>
+<rect class="box-plain" x="490" y="56" width="170" height="64" rx="8"/>
+<text x="575" y="82" text-anchor="middle" class="title">Owner</text>
+<text x="575" y="102" text-anchor="middle" class="small">HOME = this bed's head</text>
+<circle class="dot" cx="504" cy="70" r="10"/><text x="504" y="74" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M210,110 L248,60" marker-end="url(#a)"/>
+<path class="line" d="M210,125 L248,124" marker-end="url(#a)"/>
+<path class="line" d="M450,48 L488,78" marker-end="url(#a)"/>
+<path class="line" d="M450,124 L488,100" marker-end="url(#a)"/>
+<rect class="box-todo" x="250" y="180" width="410" height="54" rx="8"/>
+<text x="455" y="204" text-anchor="middle" class="title">Later, with following</text>
+<text x="455" y="222" text-anchor="middle" class="small">every loaded companion of the server; the world attachment of absent ones</text>
+<circle class="dot" cx="264" cy="194" r="10"/><text x="264" y="198" text-anchor="middle" class="mark">4</text>
+</svg></figure>
+<ol class="legend">
+<li>A home point knows only that it is taken (<code>PoiRecord.java:12-27</code>).</li>
+<li>The server looks in the Brains of the loaded companions and villagers within 48 blocks of the bed, as vanilla's debug renderer looks in every Brain it knows (<code>PoiDebugRenderer.java:87-94</code>).</li>
+<li>The owner is the one whose <code>HOME</code> is that bed's head, in that dimension. None found: the tooltip shows nothing.</li>
+<li>Once companions follow their owner, a companion may be loaded far from its bed, or out of the world with a disconnected owner (<a href="../companion/saving.html">Saving</a>): the search covers them then.</li>
+</ol>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The server finds a bed's owner among the loaded companions and villagers within 48 blocks of the bed: the one whose <code>HOME</code> is that bed's head, in that dimension. No registry of beds: it would be a second source of truth beside the Brains and the tickets.</div>
+
+<p>Why it is enough (reasoning given by the user): whoever looks at a bed has its area loaded, so a companion strolling around its bed is loaded too. Later, once companions follow their owner, a companion with its owner elsewhere is loaded around its owner, and the search then covers every loaded companion of the server; one away with a disconnected owner sits in the world attachment planned in <a href="../companion/saving.html">Saving</a>, which the search reads too.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A taken ticket with no owner found (a villager carried far away, an entity discarded) shows nothing.</div>
+
+<h3>Later: a player choosing the bed</h3>
+<p>Not in this brick. A "Choose a bed" button on the companion's screen, then a click on the exact bed. Vanilla's pattern is <code>VillagerMakeLove</code>, which takes a bed's ticket (<code>VillagerMakeLove.java:90-91</code>) and sets the child's <code>HOME</code> (<code>VillagerMakeLove.java:114-116</code>).</p>
+</main>
+</div>
+</body>
+</html>

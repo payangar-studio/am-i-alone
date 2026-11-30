@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Am I Alone? · Day and night</title>
+<style>
+  :root {
+    --bg: #f7f6f2; --fg: #1d1c1a; --muted: #5f5b53; --rule: #d9d5cc; --panel: #efede7;
+    --accent: #3f7d3a;
+    --anchored: #3f7d3a; --anchored-bg: #e3efe0;
+    --anchor: #2f62a8; --anchor-bg: #e1e9f5;
+    --core: #8a5a12; --core-bg: #f4e8d3;
+    --client: #6b4aa0; --client-bg: #ece5f6;
+    --fact: #2f62a8; --decision: #3f7d3a; --question: #a8452f;
+    --game: #8a5a12; --build: #4b5563;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe6; --muted: #a39f96; --rule: #34322e; --panel: #201f1c;
+      --accent: #7cc36f;
+      --anchored: #7cc36f; --anchored-bg: #1f2e1c;
+      --anchor: #7aa7ea; --anchor-bg: #1b2433;
+      --core: #e0b064; --core-bg: #2e2516;
+      --client: #b79be6; --client-bg: #261f33;
+      --fact: #7aa7ea; --decision: #7cc36f; --question: #ee8a70;
+      --game: #e0b064; --build: #b7bec8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); max-width: 76rem; margin: 0 auto; }
+  aside.tree { border-right: 1px solid var(--rule); padding: 1.6rem 1rem 2rem 16px; font-size: 0.93rem; }
+  aside.tree .inner { position: sticky; top: 1rem; }
+  .tree-title { font-weight: 700; margin-bottom: 0.6rem; }
+  .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul ul { padding-left: 0.9rem; border-left: 1px solid var(--rule); margin: 0.2rem 0 0.3rem 0.35rem; }
+  .tree li { margin: 0.22rem 0; }
+  .tree a { text-decoration: none; }
+  .tree a.here { color: var(--fg); font-weight: 700; }
+  details.tree-mobile { display: none; margin: 0 0 1rem; border: 1px solid var(--rule); border-radius: 6px; padding: 0.4rem 0.8rem; background: var(--panel); }
+  details.tree-mobile summary { cursor: pointer; font-weight: 600; }
+  main { padding: 1.6rem 16px 4rem 2rem; min-width: 0; }
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    aside.tree { display: none; }
+    details.tree-mobile { display: block; }
+    main { padding: 1.2rem 16px 3rem; }
+  }
+  .crumbs { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .crumbs a { text-decoration: none; }
+  h1 { margin: 0 0 0.3rem; font-size: 1.9rem; }
+  h2 { margin: 2.4rem 0 0.7rem; padding-top: 0.9rem; border-top: 1px solid var(--rule); font-size: 1.35rem; }
+  h3 { margin: 1.7rem 0 0.5rem; font-size: 1.1rem; }
+  h2.part { display: flex; align-items: center; gap: 0.6rem; }
+  .ptag { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+    padding: 0.15rem 0.55rem; border-radius: 4px; color: var(--bg); }
+  .ptag.game { background: var(--game); }
+  .ptag.build { background: var(--build); }
+  .kind { display: inline-block; font-size: 0.85rem; color: var(--muted); border: 1px solid var(--rule);
+    border-radius: 4px; padding: 0.05rem 0.5rem; margin: 0.2rem 0 0.4rem; }
+  p { margin: 0.6rem 0; }
+  .lede { font-size: 1.08rem; }
+  .id, code { font-family: ui-monospace, "Cascadia Code", Menlo, monospace; font-size: 0.92em; }
+  .id { color: var(--muted); }
+  .table { overflow-x: auto; margin: 0.75rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); }
+  th { background: var(--panel); font-weight: 600; }
+  td:first-child { font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; padding: 0.05rem 0.4rem; border-radius: 3px; margin-right: 0.35rem;
+    vertical-align: 0.1em; color: var(--bg); }
+  .fact { background: var(--fact); } .decision { background: var(--decision); } .question { background: var(--question); }
+  .stmt { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid var(--rule); background: var(--panel); }
+  .stmt.is-question { border-left-color: var(--question); }
+  .stmt.is-decision { border-left-color: var(--decision); }
+  .stmt.is-fact { border-left-color: var(--fact); }
+  figure { margin: 1rem 0; overflow-x: auto; }
+  svg { width: 100%; min-width: 600px; height: auto; display: block; }
+  svg text { fill: var(--fg); font: 13px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  svg .small { font-size: 11px; fill: var(--muted); }
+  svg .title { font-weight: 700; font-size: 14px; }
+  svg .lane { font-weight: 700; font-size: 13px; }
+  svg .mark { font-weight: 700; font-size: 12px; fill: var(--bg); }
+  svg .box-anchored { fill: var(--anchored-bg); stroke: var(--anchored); stroke-width: 2; }
+  svg .box-anchor { fill: var(--anchor-bg); stroke: var(--anchor); stroke-width: 2; }
+  svg .box-core { fill: var(--core-bg); stroke: var(--core); stroke-width: 2; }
+  svg .box-client { fill: var(--client-bg); stroke: var(--client); stroke-width: 2; }
+  svg .box-plain { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
+  svg .box-todo { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  svg .line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+  svg .lifeline { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+  svg .ignored { stroke: var(--question); stroke-width: 1.6; fill: none; stroke-dasharray: 4 3; }
+  svg .dot { fill: var(--fg); }
+  figcaption { font-size: 0.92rem; color: var(--muted); margin-top: 0.4rem; }
+  ol.legend { padding-left: 1.4rem; } ol.legend li { margin: 0.35rem 0; }
+  ul.map { padding-left: 1.2rem; } ul.map li { margin: 0.4rem 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="tree"><div class="inner"><div class="tree-title">Design wiki</div><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html" class="here">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></aside>
+<main>
+<details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html">Home</a></li><li><a href="../behaviour/day-and-night.html" class="here">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
+<div class="crumbs"><a href="../index.html">Am I Alone?</a> › <a href="../behaviour/index.html">Behaviour</a> › Day and night</div>
+<h1>Day and night</h1>
+<p class="lede">What a companion does on its own through the day, as a villager without a job.</p>
+<h2 class="part"><span class="ptag game">In game</span></h2>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion follows a villager's day:</div>
+
+<div class="table"><table><tr><th>Time of day (ticks)</th><th>Activity</th><th>What it does</th></tr><tr><td>From 10 (dawn) to 12000</td><td>Idle</td><td>Strolls around its bed and through the village, stops now and then, looks at the players and creatures nearby</td></tr><tr><td>From 12000 (dusk) to dawn</td><td>Rest</td><td>Walks back to its bed, lies down and sleeps; gets up at dawn</td></tr></table></div>
+
+<p>A villager works and meets at the bell during the day; a companion has no job and no bell, so it strolls all day.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Without a bed, it strolls by day as with one, and at night ambles where it stands or heads for a bed it could claim, as a villager without a bed does. It never sleeps without a bed.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>At all times, it opens and closes doors on its way and swims to stay afloat, as a villager.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>It walks at a villager's speed, a little faster than a zombie. Its attributes panel shows that speed as 100%, its usual speed, in the default colour (<a href="../companion/screen.html">The companion's screen</a>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>While a player has its screen or its recruitment screen open, it stops where it is and looks at that player. It walks on once every such screen is closed. Without it, a strolling companion walks out of reach and the screen closes (found on the prototype).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A sleeping companion lies in its bed on every client, as a sleeping villager or player does.</div>
+
+<div class="stmt is-question"><span class="tag question">Question</span>What a sleeping companion does when a player opens its screen. As designed, nothing wakes it but the dawn: it stays asleep while the screen is open. To check in game whether that reads well, or whether opening its screen should wake it.</div>
+
+<h2 class="part"><span class="ptag build">How it is built</span></h2>
+<h3>The Brain</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion builds a vanilla Brain in <code>makeBrain</code>, as <code>Villager</code> does (<code>Villager.java:192-196</code>), with three activities: core, idle and rest. It ticks it in <code>customServerAiStep</code>, as <code>Villager</code> (<code>Villager.java:228-231</code>): <code>Mob</code> does not tick a Brain on its own.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span><code>makeBrain</code> sets the schedule each time it builds a Brain, as <code>Villager.registerBrainGoals</code> (<code>Villager.java:205-213</code>): a Brain loaded from the save is built again through <code>makeBrain</code> (<code>LivingEntity.java:821</code>) and would lose a schedule set once.</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The schedule is vanilla's <code>villager_activity</code> (<code>EnvironmentAttributes.java:175-177</code>), which vanilla's villager timeline sets (<code>Timelines.java:184-191</code>): idle at 10, work at 2000, meet at 9000, idle at 11000, rest at 12000.</div>
+
+<figure><svg viewBox="0 0 680 200" role="img"><title>A companion's day: the villager schedule and the activity it ends up in</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<text x="20" y="30" class="lane">Schedule</text>
+<rect class="box-plain" x="40.0" y="40" width="50.0" height="30"/>
+<rect class="box-todo" x="90.0" y="40" width="175.0" height="30"/>
+<rect class="box-todo" x="265.0" y="40" width="50.0" height="30"/>
+<rect class="box-plain" x="315.0" y="40" width="25.0" height="30"/>
+<rect class="box-anchor" x="340.0" y="40" width="300.0" height="30"/>
+<text x="65.0" y="60" text-anchor="middle" class="small">idle</text>
+<text x="177.5" y="60" text-anchor="middle" class="small">work (not registered)</text>
+<text x="290.0" y="60" text-anchor="middle" class="small">meet</text>
+<text x="490.0" y="60" text-anchor="middle" class="small">rest</text>
+<text x="20" y="100" class="lane">Companion</text>
+<rect class="box-core" x="40.0" y="110" width="300.0" height="30"/>
+<rect class="box-anchor" x="340.0" y="110" width="300.0" height="30"/>
+<text x="190.0" y="130" text-anchor="middle">idle: strolls around its bed</text>
+<text x="490.0" y="130" text-anchor="middle">rest: walks to its bed, sleeps</text>
+<circle class="dot" cx="120.0" cy="90" r="10"/><text x="120.0" y="94" text-anchor="middle" class="mark">1</text>
+<circle class="dot" cx="354.0" cy="90" r="10"/><text x="354.0" y="94" text-anchor="middle" class="mark">2</text>
+<circle class="dot" cx="628.0" cy="90" r="10"/><text x="628.0" y="94" text-anchor="middle" class="mark">3</text>
+<text x="40.0" y="162" text-anchor="middle" class="small">0</text>
+<text x="190.0" y="162" text-anchor="middle" class="small">6000 (noon)</text>
+<text x="340.0" y="162" text-anchor="middle" class="small">12000 (dusk)</text>
+<text x="490.0" y="162" text-anchor="middle" class="small">18000 (midnight)</text>
+<text x="640.0" y="162" text-anchor="middle" class="small">24000</text>
+<text x="340" y="190" text-anchor="middle" class="small">dashed: activities the companion does not register, which fall back to idle</text>
+</svg></figure>
+<ol class="legend">
+<li>From 2000 to 11000 the schedule asks for work, then meet. The companion registers neither, so its Brain falls back to its default, idle.</li>
+<li>At 12000 the schedule switches to rest: it walks back to its bed and sleeps.</li>
+<li>At the start of the next day (10), idle again: <code>WakeUp</code> gets it up.</li>
+</ol>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>The companion registers no work nor meet activity. A scheduled activity that is not registered falls back to the Brain's default (<code>Brain.java:295-300</code>, <code>432-435</code>), idle (<code>Brain.java:48</code>). So the companion is idle from dawn to dusk with no code for it, and a datapack that changes the villagers' timeline changes the companions' day too. The timeline runs on the overworld's clock (<code>Timelines.java:182</code>) in every vanilla dimension (<code>TimelineTagsProvider.java:17-20</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The activities, from the villager's packages (<code>VillagerGoalPackages.java</code>), with what is kept and what replaces the pieces typed <code>Villager</code>:</div>
+
+<div class="table"><table><tr><th>Activity</th><th>Behaviour</th><th>Origin</th><th>Typed</th></tr><tr><td>Core</td><td><code>Swim</code> (0.8)</td><td>Vanilla, <code>:36</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>InteractWithDoor</code></td><td>Vanilla, <code>:37</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>LookAtTargetSink</code> (45, 90), <code>MoveToTargetSink</code></td><td>Vanilla, <code>:38</code>, <code>:45</code></td><td><code>Mob</code></td></tr><tr><td>Core</td><td><code>WakeUp</code></td><td>Vanilla, <code>:40</code></td><td><code>LivingEntity</code></td></tr><tr><td>Core</td><td><code>AcquirePoi</code> on <code>home</code></td><td>Vanilla, <code>:57</code> (<a href="home.html">Home</a>)</td><td><code>PathfinderMob</code></td></tr><tr><td>Core</td><td>Forget a broken bed</td><td>The mod's, replaces <code>ValidateNearbyPoi</code> (<a href="home.html">Home</a>)</td><td></td></tr><tr><td>Core</td><td>Stop for an open screen</td><td>The mod's, after <code>LookAndFollowTradingPlayerSink</code> (below)</td><td></td></tr><tr><td>Idle</td><td>One of: <code>StrollAroundPoi</code> on <code>HOME</code>, <code>VillageBoundRandomStroll</code>, <code>DoNothing</code></td><td>Vanilla</td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr><tr><td>Idle</td><td>Look at players and creatures (<code>SetEntityLookTarget</code>), <code>SetLookAndInteract</code> with players</td><td>Vanilla, <code>:192</code>, <code>:274-292</code></td><td><code>LivingEntity</code></td></tr><tr><td>Idle, rest</td><td><code>UpdateActivityFromSchedule</code></td><td>Vanilla, <code>:143</code>, <code>:215</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Walk to its bed</td><td>The mod's copy of <code>SetWalkTargetFromBlockMemory</code>, which never releases the bed (<a href="home.html">Home</a>)</td><td></td></tr><tr><td>Rest</td><td><code>SleepInBed</code></td><td>Vanilla, <code>:129</code></td><td><code>LivingEntity</code></td></tr><tr><td>Rest</td><td>Without a bed, one of: <code>SetClosestHomeAsWalkTarget</code>, <code>InsideBrownianWalk</code>, <code>DoNothing</code></td><td>Vanilla, <code>:130-141</code>, without <code>GoToClosestVillage</code>, typed <code>Villager</code></td><td><code>PathfinderMob</code>, <code>LivingEntity</code></td></tr></table></div>
+
+<p>Left out: everything about jobs, trades, gifts, breeding, the bell, raids and panic.</p>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The idle choices and their weights, and how far from its bed <code>StrollAroundPoi</code> applies, are tuned in game, starting from the villager's.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span><code>StrollAroundPoi</code> picks a spot within 8 blocks of the companion, at most every 180 ticks, only while it is within the given distance of its bed (<code>StrollAroundPoi.java:14-33</code>); <code>VillageBoundRandomStroll</code> picks one within 10 blocks, drawn towards the closest village when outside one (<code>VillageBoundRandomStroll.java:22-39</code>). A claimed bed is itself a village (<a href="home.html">Home</a>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The sensors are those these behaviours read: nearest living entities and nearest players, as the villager's (<code>Villager.java:129-130</code>).</div>
+
+<h3>Sleeping</h3>
+<p>Vanilla's sleep, reused as it is:</p>
+<ol class="legend">
+<li>At 12000, the schedule switches the Brain to rest.</li>
+<li>The companion's copy of <code>SetWalkTargetFromBlockMemory</code> gives a walk target at its bed.</li>
+<li><code>SleepInBed</code> starts once the companion is within 2 blocks of its bed, the bed free and in its dimension, and not within 100 ticks of being woken (<code>SleepInBed.java:41-64</code>). It closes the doors the companion opened, calls <code>startSleeping</code> and sets <code>LAST_SLEPT</code> (<code>SleepInBed.java:78-99</code>).</li>
+<li>At dawn the schedule leaves rest; <code>WakeUp</code> calls <code>stopSleeping</code> (<code>WakeUp.java:8-16</code>).</li>
+</ol>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion overrides <code>stopSleeping</code> to set <code>LAST_WOKEN</code>, as <code>Villager.stopSleeping</code> does (<code>Villager.java:899-902</code>); <code>SleepInBed</code> reads it (<code>SleepInBed.java:52-58</code>).</div>
+
+<h3>Doors and water</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Its navigation opens doors and floats, set in its constructor as in <code>Villager</code>'s (<code>Villager.java:180-181</code>). <code>InteractWithDoor</code> opens and closes them; <code>Swim</code> keeps it afloat.</div>
+
+<h3>Speed</h3>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Its <code>MOVEMENT_SPEED</code> attribute is 0.5, a villager's (<code>Villager.java:223-225</code>), and its behaviours walk at a speed modifier of 0.5, the villager's (<code>Villager.java:111</code>, <code>143-163</code>).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A living entity's default is 0.7, which made the prototype walk about three times as fast as a zombie (0.23).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The attributes panel reads the movement speed against 0.5, the companion's own default, both for its percentage and for its colour (<a href="../companion/screen.html">The companion's screen</a>).</div>
+
+<h3>Stopping for an open screen</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Vanilla keeps a trading villager by its customer with <code>LookAndFollowTradingPlayerSink</code>: while a player trades with it within 4 blocks, it sets its walk target at the player and looks at them (<code>LookAndFollowTradingPlayerSink.java:20-52</code>). It is typed <code>Villager</code>.</div>
+
+<figure><svg viewBox="0 0 680 300" role="img"><title>A companion stops while a player has its screen open</title><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<text x="110" y="24" text-anchor="middle" class="lane">Player (client)</text>
+<text x="340" y="24" text-anchor="middle" class="lane">Server: menu</text>
+<text x="570" y="24" text-anchor="middle" class="lane">Server: companion's Brain</text>
+<path class="lifeline" d="M110,34 L110,290"/>
+<path class="lifeline" d="M340,34 L340,290"/>
+<path class="lifeline" d="M570,34 L570,290"/>
+<path class="line" d="M110,60 L338,60" marker-end="url(#a)"/>
+<text x="224" y="54" text-anchor="middle" class="small">right-click: opens its screen</text>
+<circle class="dot" cx="124" cy="74" r="10"/><text x="124" y="78" text-anchor="middle" class="mark">1</text>
+<path class="line" d="M340,100 L568,100" marker-end="url(#a)"/>
+<text x="454" y="94" text-anchor="middle" class="small">a player's open menu is this companion's</text>
+<circle class="dot" cx="354" cy="114" r="10"/><text x="354" y="118" text-anchor="middle" class="mark">2</text>
+<rect class="box-core" x="440" y="124" width="230" height="66" rx="6"/>
+<text x="570" y="146" text-anchor="middle" class="small">each tick: erase walk target,</text>
+<text x="570" y="162" text-anchor="middle" class="small">stop navigation,</text>
+<text x="570" y="178" text-anchor="middle" class="small">look at the player</text>
+<circle class="dot" cx="456" cy="140" r="10"/><text x="456" y="144" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M110,220 L338,220" marker-end="url(#a)"/>
+<text x="224" y="214" text-anchor="middle" class="small">closes the screen</text>
+<path class="line" d="M340,250 L568,250" marker-end="url(#a)"/>
+<text x="454" y="244" text-anchor="middle" class="small">no open screen left</text>
+<text x="670" y="276" text-anchor="end" class="small">look target erased, strolls on</text>
+<circle class="dot" cx="456" cy="272" r="10"/><text x="456" y="276" text-anchor="middle" class="mark">4</text>
+</svg></figure>
+<ol class="legend">
+<li>The player opens its screen or its recruitment screen.</li>
+<li>The server knows it from the player's open menu, one of the companion's (<code>CompanionViewMenu</code>).</li>
+<li>The companion's own core behaviour holds it still and turns its head to the player.</li>
+<li>When the last such screen closes, the other behaviours take over.</li>
+</ol>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion's own core behaviour runs while a player has its screen or its recruitment screen open: the server finds them among the players whose open menu is one of the companion's (<code>CompanionViewMenu</code>, <a href="../ownership/recruitment.html">Recruitment</a>). Each tick, it erases the walk target, stops the navigation and sets the look target at that player. When the last such screen closes, it erases its look target, and the other behaviours take over. Unlike the villager, it does not walk up to the player: the screen already closes beyond reach.</div>
+
+<h3>On the client</h3>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Sleeping needs nothing more on the facade. The pose (<code>Entity</code>'s synched data id 6, <code>Entity.java:279</code>) and the sleeping position (<code>LivingEntity</code>'s id 14, <code>LivingEntity.java:195</code>) are below the filter of <a href="../companion/entity.html">The entity</a>, so they reach the client. <code>RemotePlayer</code> does not recompute its pose (<code>updatePlayerPose</code> is empty, <code>RemotePlayer.java:89-90</code>), and <code>LivingEntityRenderer</code> lays a sleeping entity along its bed (<code>LivingEntityRenderer.java:76-80</code>, <code>175-177</code>, <code>270</code>).</div>
+
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A screenshot test proves it, with a look at the head while lying down: <code>ClientCompanion.tickHeadTurn</code> computes the body rotation on the client (<a href="../companion/facade.html">Client facade</a>), and the bed sets the body's angle.</div>
+</main>
+</div>
+</body>
+</html>
