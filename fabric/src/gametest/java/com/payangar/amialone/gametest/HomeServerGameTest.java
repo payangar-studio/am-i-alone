@@ -21,8 +21,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A companion's home: it claims the closest free bed it can walk to, one bed per claimant, keeps it
- * through saving and while a player sleeps in it, forgets it once it is broken, and frees it when it
- * dies. Each test has its own plot ({@link Homes#PLOT}), by day.
+ * through saving and while a player sleeps in it, forgets it once it is broken (placed again, it is a
+ * new bed), and frees it when it dies. Each test has its own plot ({@link Homes#PLOT}), by day.
  */
 public class HomeServerGameTest {
     @GameTest(structure = Homes.PLOT, environment = Homes.DAY, maxTicks = 400)
@@ -127,6 +127,65 @@ public class HomeServerGameTest {
                 .thenWaitUntil(() -> helper.assertValueEqual(
                         Homes.home(companion), Optional.of(second[0]), "its home once a second bed was placed"))
                 .thenExecute(companion::discard)
+                .thenSucceed();
+    }
+
+    /**
+     * Its bed broken and placed again at the same spot is a new bed, whose ticket nobody holds: it
+     * forgets it. While a player lies in it, it cannot claim it again; once the player gets up, it
+     * claims it as any free bed.
+     */
+    @GameTest(structure = Homes.PLOT, environment = Homes.DAY, maxTicks = 500)
+    public void aBedBrokenAndPlacedAgainIsANewBed(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
+        BlockPos foot = Homes.ground(helper, 3, 0);
+        BlockPos bed = Homes.placeBed(helper, foot, Direction.EAST);
+        Player sleeper = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(companion), Optional.of(bed), "its home"))
+                .thenExecute(() -> {
+                    Homes.breakBed(helper, bed);
+                    Homes.placeBed(helper, foot, Direction.EAST);
+                    helper.assertTrue(!Homes.taken(helper, bed), "the bed placed again is not free");
+                    helper.assertTrue(sleeper.startSleeping(bed), "the player could not lie down");
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(companion), Optional.empty(), "its home once placed again"))
+                .thenExecute(sleeper::stopSleeping)
+                .thenWaitUntil(() -> {
+                    helper.assertValueEqual(Homes.home(companion), Optional.of(bed), "its home once the player got up");
+                    helper.assertTrue(Homes.taken(helper, bed), "it claimed the bed without its ticket");
+                })
+                .thenExecute(companion::discard)
+                .thenSucceed();
+    }
+
+    /** Its bed broken and placed again next to a villager without a bed: they never both have it. */
+    @GameTest(structure = Homes.PLOT, environment = Homes.DAY, maxTicks = 500)
+    public void aVillagerNeverSharesABedPlacedAgain(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
+        BlockPos foot = Homes.ground(helper, 3, 0);
+        BlockPos bed = Homes.placeBed(helper, foot, Direction.EAST);
+        Villager[] villager = new Villager[1];
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(companion), Optional.of(bed), "its home"))
+                .thenExecute(() -> {
+                    villager[0] = Homes.villagerAt(helper, Homes.ground(helper, 3, 2));
+                    Homes.breakBed(helper, bed);
+                    Homes.placeBed(helper, foot, Direction.EAST);
+                })
+                .thenExecuteFor(200, () -> helper.assertTrue(
+                        !Homes.home(companion).equals(Optional.of(bed)) || !Homes.home(villager[0]).equals(Optional.of(bed)),
+                        "the companion and the villager both have the bed"))
+                .thenExecute(() -> {
+                    helper.assertTrue(
+                            Homes.home(companion).equals(Optional.of(bed)) || Homes.home(villager[0]).equals(Optional.of(bed)),
+                            "nobody claimed the bed placed again");
+                    helper.assertTrue(Homes.taken(helper, bed), "the bed placed again is free");
+                    companion.discard();
+                    villager[0].discard();
+                })
                 .thenSucceed();
     }
 

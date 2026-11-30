@@ -96,7 +96,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>It lives as a villager without a job, through a vanilla Brain ({@link CompanionBrain}): it
  * claims a bed as its home, strolls around it by day and sleeps in it at night. It keeps its bed
- * until the bed is broken, and frees it when it dies.
+ * until the bed is broken (placed again, it is a new bed), and frees it when it dies.
  */
 public class Companion extends PathfinderMob implements ReputationEventHandler {
     private static final String INVENTORY_KEY = CommonEntrypoint.MOD_ID + ":inventory";
