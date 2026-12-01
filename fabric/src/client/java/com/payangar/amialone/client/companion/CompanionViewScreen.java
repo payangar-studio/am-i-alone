@@ -86,8 +86,8 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     protected static final int INFO_WIDTH = WIDTH - PADDING - INFO_X;
     private static final int NAME_Y = PANEL_Y + 8;
     private static final int BARS_Y = NAME_Y + 12;
-    /** Between the hearts' last row and the owner line: with one row, 24 under the bars' top. */
-    private static final int OWNER_GAP = 5;
+    /** Between the hearts' last row and the screen's lines: with one row, 24 under the bars' top. */
+    protected static final int OWNER_GAP = 5;
     private static final Identifier FEMALE = sprite("female");
     private static final Identifier MALE = sprite("male");
     private static final Identifier CHEST = sprite("chest");

@@ -24,6 +24,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.item.ItemStack;
@@ -81,6 +83,17 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
             check(
                     context.computeOnClient(client -> screen(client).homeIconTint()) == 0xFF808080,
                     "the house is not dimmed without a home");
+            // With 200 health, the most the screen has room for, ten rows of hearts: the line's row
+            // stays above the player's inventory.
+            server.runOnServer(s -> {
+                Companion owner = companion(s, companion);
+                owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
+                owner.setHealth(200.0F);
+            });
+            context.waitFor(client -> ((LivingEntity) client.level.getEntity(companion)).getMaxHealth() == 200.0F);
+            context.waitTicks(2);
+            int bottom = context.computeOnClient(client -> screen(client).homeRowBottom());
+            check(bottom <= CompanionMenu.PLAYER_Y - 1, "the home line's row ends at " + bottom + ", over the inventory");
             // The longest texts of the line fit before the button, in English and in French.
             for (String text : List.of(
                     "9999 blocks", "No home", "The Nether", "Overworld", "9999 blocs", "Sans foyer", "Surface")) {

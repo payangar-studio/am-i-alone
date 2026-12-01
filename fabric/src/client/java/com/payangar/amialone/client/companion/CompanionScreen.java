@@ -55,19 +55,19 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
     /** The size of a vanilla icon button, as the accessibility and language buttons. */
     private static final int SHOW_SIZE = 20;
     /**
-     * The home line's icon: a house, 9 by 9, in its own colours, one pixel above the text's top so
-     * that it is centred on it.
+     * The home line's icon: a house in its own colours, as large as an item's icon. The line is a
+     * row as high as "Show in world", one pixel under the hearts, the house and the text centred
+     * in it.
      */
     private static final Identifier HOUSE = sprite("home");
-    private static final int HOUSE_SIZE = 9;
-    private static final int HOUSE_OFFSET = -1;
+    private static final int HOUSE_SIZE = 16;
     private static final int ICON_GAP = 3;
     /** The house without a home: dimmed. */
     private static final int NO_HOME_TINT = 0xFF808080;
 
     private @Nullable ShowHomeButton show;
-    /** Where the home line was last drawn, from the screen's top: under the hearts. */
-    private int homeLineY;
+    /** Where the home line's row was last drawn, from the screen's top: one pixel under the hearts. */
+    private int homeRowY;
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -171,7 +171,7 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
      */
     @Override
     protected void extractLines(GuiGraphicsExtractor graphics, int x, int y) {
-        homeLineY = y - topPos;
+        homeRowY = y - OWNER_GAP + 1 - topPos;
         if (menu.tab() == Tab.DEBUG) {
             Draw.text(graphics, font, owner(), x, y, INFO_WIDTH, Theme.TEXT);
             Component opinion = Component.translatable(KEY + "debug.opinion", menu.opinion());
@@ -179,12 +179,15 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
             return;
         }
         HomeInfo.Home home = menu.home().orElse(null);
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOUSE, x, y + HOUSE_OFFSET, HOUSE_SIZE, HOUSE_SIZE, houseTint(home));
+        int rowY = topPos + homeRowY;
+        graphics.blitSprite(
+                RenderPipelines.GUI_TEXTURED, HOUSE, x, rowY + (SHOW_SIZE - HOUSE_SIZE) / 2, HOUSE_SIZE, HOUSE_SIZE, houseTint(home));
         // The text stops short of "Show in world", at the line's end; a long dimension's name ends
         // with an ellipsis.
         int textX = x + HOUSE_SIZE + ICON_GAP;
         int end = x + INFO_WIDTH - SHOW_SIZE - ICON_GAP;
-        Draw.text(graphics, font, homeText(home), textX, y, end - textX, home == null ? Theme.TEXT_DIM : Theme.TEXT);
+        int textY = rowY + (SHOW_SIZE - (font.lineHeight - 1)) / 2;
+        Draw.text(graphics, font, homeText(home), textX, textY, end - textX, home == null ? Theme.TEXT_DIM : Theme.TEXT);
     }
 
     /** The house's tint: none, in its own colours; dimmed without a home. */
@@ -226,6 +229,15 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
         return houseTint(menu.home().orElse(null));
     }
 
+    /** The home line's row, from the screen's top: its top and its bottom, past its last pixel, for the tests. */
+    public int homeRowTop() {
+        return homeRowY;
+    }
+
+    public int homeRowBottom() {
+        return homeRowY + SHOW_SIZE;
+    }
+
     /** The room the home line's text has before "Show in world", in pixels, for the tests. */
     public static int homeTextRoom() {
         return INFO_WIDTH - SHOW_SIZE - 2 * ICON_GAP - HOUSE_SIZE;
@@ -247,8 +259,8 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
             return;
         }
         int left = leftPos + INFO_X;
-        int top = topPos + homeLineY + HOUSE_OFFSET;
-        if (mouseX >= left && mouseX < left + INFO_WIDTH - SHOW_SIZE && mouseY >= top && mouseY < top + HOUSE_SIZE) {
+        int top = topPos + homeRowY;
+        if (mouseX >= left && mouseX < left + INFO_WIDTH - SHOW_SIZE && mouseY >= top && mouseY < top + SHOW_SIZE) {
             BlockPos pos = home.bed().pos();
             graphics.setComponentTooltipForNextFrame(
                     font,
@@ -341,7 +353,7 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
          * hearts; on the Companion tab only, and hidden while the drawer covers it.
          */
         void place() {
-            setPosition(leftPos + INFO_X + INFO_WIDTH - SHOW_SIZE, topPos + homeLineY + (font.lineHeight - 1 - SHOW_SIZE) / 2);
+            setPosition(leftPos + INFO_X + INFO_WIDTH - SHOW_SIZE, topPos + homeRowY);
             visible = menu.tab() == Tab.COMPANION && !coveredUpTo(INFO_X + INFO_WIDTH);
             Optional<GlobalPos> now = menu.home().map(HomeInfo.Home::bed);
             if (!now.equals(target)) {
