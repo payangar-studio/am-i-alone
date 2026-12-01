@@ -142,31 +142,26 @@ public class HomeOnScreenServerGameTest {
     }
 
     /**
-     * A bed whose chunk the player does not track (far away, beyond their view): "Show in world"
-     * sends no waypoint. On a plot of its own, so that the far bed is in no other test.
+     * A bed whose chunk the player does not track: "Show in world" sends no waypoint. The chunk is
+     * tracked first; then it is marked as not yet sent to the player's client, which vanilla counts
+     * as not tracked ({@code ChunkMap.isChunkTracked}), as for a chunk newly in view.
      */
-    @GameTest(structure = Homes.PLOT, maxTicks = 200)
+    @GameTest
     public void noWaypointForABedTheyDoNotTrack(GameTestHelper helper) {
-        // The player and the companion in a corner of the plot, the far bed in the opposite one.
-        BlockPos corner = Homes.ground(helper, -50, -50);
-        Viewer presser = viewer(helper, "home_presser_far", Vec3.atBottomCenterOf(corner.south(2)));
-        Companion companion = Homes.companionAt(helper, corner);
-        companion.setNoAi(true);
-        BlockPos near = Homes.placeBed(helper, Homes.ground(helper, -48, -50), Direction.EAST);
-        BlockPos far = Homes.placeBed(helper, Homes.ground(helper, 50, 50), Direction.EAST);
-        Homes.giveHome(helper, companion, far);
+        Viewer presser = viewer(helper, "home_presser_untracked", helper.absoluteVec(new Vec3(1.5, 2.0, 3.5)));
+        Companion companion = companion(helper);
+        BlockPos head = Homes.placeBed(helper, helper.absolutePos(new BlockPos(3, 2, 1)), Direction.SOUTH);
+        Homes.giveHome(helper, companion, head);
         helper.startSequence()
-                // The near bed tracked: the chunks around the player were sent.
-                .thenWaitUntil(() -> tracks(helper, presser.player(), near))
+                .thenWaitUntil(() -> tracks(helper, presser.player(), head))
                 .thenExecute(() -> {
-                    helper.assertFalse(tracked(helper, presser.player(), far), "the player tracks the far bed's chunk");
+                    presser.player().connection.chunkSender.markChunkPendingToSend(helper.getLevel().getChunkAt(head));
+                    helper.assertFalse(tracked(helper, presser.player(), head), "the player still tracks the bed's chunk");
+                    waypoints(presser.channel());
                     CompanionMenu.open(presser.player(), companion, true);
                     press(presser.player());
-                })
-                .thenExecuteAfter(2, () -> {
                     helper.assertValueEqual(bedWaypoints(waypoints(presser.channel())), List.of(), "bed waypoints sent");
                     disconnect(helper, presser);
-                    companion.discard();
                 })
                 .thenSucceed();
     }
