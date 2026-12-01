@@ -1,7 +1,11 @@
 package com.payangar.amialone.companion;
 
+import com.payangar.amialone.behaviour.HomeInfo;
+import com.payangar.amialone.behaviour.HomeWaypoints;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import java.util.Optional;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -32,6 +36,10 @@ import org.jspecify.annotations.Nullable;
  * {@link Panel#INVENTORY} panel only; otherwise the storage takes and gives nothing, whatever a
  * client sends. The drawer opens on the {@link Tab#COMPANION} tab only.
  *
+ * <p>While it is open, the server sends the client the companion's home ({@link HomeInfo}) at the
+ * opening and whenever it changes; the client's "Show in world" asks the server for the waypoint
+ * on it ({@link #SHOW_HOME_BUTTON}).
+ *
  * <p>Its slots are not highlightable: the screen draws its own highlight, not vanilla's sprite.
  */
 public class CompanionMenu extends CompanionViewMenu {
@@ -48,6 +56,8 @@ public class CompanionMenu extends CompanionViewMenu {
     public static final int OPEN_STORAGE_BUTTON = 10;
     public static final int CLOSE_DRAWER_BUTTON = 11;
     public static final int OPEN_ATTRIBUTES_BUTTON = 12;
+    /** The menu button of "Show in world": the waypoint on the companion's bed ({@link HomeWaypoints}). */
+    public static final int SHOW_HOME_BUTTON = 13;
 
     /**
      * Where the slots are drawn, in pixels from the screen's top left corner. The tabs stand above
@@ -125,6 +135,9 @@ public class CompanionMenu extends CompanionViewMenu {
     private final DataSlot opinion = DataSlot.standalone();
     private Tab tab = Tab.COMPANION;
     private @Nullable Panel panel;
+    /** On the server, the home last sent; on the client, the one last received. */
+    private Optional<HomeInfo.Home> home = Optional.empty();
+    private boolean homeSent;
 
     /** The server's menu, over the companion itself; {@code debug} when opened with the debug stick. */
     public CompanionMenu(int containerId, Inventory playerInventory, Companion companion, boolean debug) {
@@ -228,13 +241,46 @@ public class CompanionMenu extends CompanionViewMenu {
         return opinion.get();
     }
 
-    /** Before vanilla's sync, the opinion the Debug tab shows, which changes as the companion hears or is healed. */
+    /**
+     * Before vanilla's sync, the opinion the Debug tab shows, which changes as the companion hears or
+     * is healed; after it, the companion's home if it changed.
+     */
     @Override
     public void broadcastChanges() {
         if (debug && viewer() != null && companion() instanceof Companion companion) {
             opinion.set(companion.opinionOf(viewer()));
         }
         super.broadcastChanges();
+        sendHome();
+    }
+
+    /**
+     * Sends the viewer the companion's home, unless it is the one it already has. Without a check of
+     * the client's channels, as the attribute values.
+     */
+    private void sendHome() {
+        if (viewer() == null || !(companion() instanceof Companion companion)) {
+            return;
+        }
+        Optional<HomeInfo.Home> now = HomeInfo.of(companion);
+        if (homeSent && now.equals(home)) {
+            return;
+        }
+        home = now;
+        homeSent = true;
+        ServerPlayNetworking.send(viewer(), new HomeInfo(containerId, now));
+    }
+
+    /** The companion's home: on the client, as the server last sent it; none until the first message. */
+    public Optional<HomeInfo.Home> home() {
+        return home;
+    }
+
+    /** The client's side: takes the home the server sent for this menu. */
+    public void receive(HomeInfo message) {
+        if (message.containerId() == containerId) {
+            home = message.home();
+        }
     }
 
     /** Whether the server opened it with the debug stick, which gives it the {@link Tab#DEBUG} tab. */
@@ -267,10 +313,16 @@ public class CompanionMenu extends CompanionViewMenu {
     /**
      * The client's choice: opens the tab whose ordinal is {@code id}, if this screen has it, or
      * opens the drawer on a panel, swaps its panel, or closes it. Leaving the {@link Tab#COMPANION}
-     * tab closes the drawer.
+     * tab closes the drawer. On the server, {@link #SHOW_HOME_BUTTON} shows the player the waypoint
+     * on the companion's bed.
      */
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id == SHOW_HOME_BUTTON) {
+            return player instanceof ServerPlayer server
+                    && companion() instanceof Companion companion
+                    && HomeWaypoints.show(server, companion);
+        }
         if (id == OPEN_STORAGE_BUTTON || id == OPEN_ATTRIBUTES_BUTTON || id == CLOSE_DRAWER_BUTTON) {
             if (tab != Tab.COMPANION) {
                 return false;
