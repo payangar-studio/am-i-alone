@@ -194,6 +194,11 @@ public class DayAndNightServerGameTest {
     /**
      * It stands where it is and looks at a player while the player has its screen open, then walks on
      * once the screen is closed.
+     *
+     * <p>Its strolls pick a walk only now and then, so the test asks for one itself: a walk target set
+     * every tick while the screen is open, which it must drop, and one set as the screen closes, which
+     * it must follow. Gametests run after the entities each tick: the Brain sees a target set by the
+     * test on its next tick, as one set by a stroll.
      */
     @GameTest(structure = Homes.PLOT, environment = Homes.DAY, maxTicks = 800)
     public void itStandsStillWhileAPlayerHasItsScreenOpen(GameTestHelper helper) {
@@ -201,6 +206,7 @@ public class DayAndNightServerGameTest {
         Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
         ServerPlayer player = CompanionInventoryServerGameTest.connectPlayer(helper, "viewer");
         player.snapTo(Vec3.atBottomCenterOf(Homes.ground(helper, 0, 2)));
+        WalkTarget away = new WalkTarget(Homes.ground(helper, 6, 0), CompanionBrain.SPEED_MODIFIER, 0);
         Vec3[] held = new Vec3[1];
         helper.startSequence()
                 .thenExecute(() -> {
@@ -213,6 +219,8 @@ public class DayAndNightServerGameTest {
                 .thenExecuteFor(300, () -> {
                     helper.assertTrue(player.containerMenu instanceof CompanionMenu, "its screen closed");
                     helper.assertTrue(
+                            !companion.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET), "it kept a walk target with its screen open");
+                    helper.assertTrue(
                             horizontalDistance(companion.position(), held[0]) < 0.01,
                             "it moved with its screen open: " + companion.position() + " from " + held[0]);
                     helper.assertTrue(
@@ -220,8 +228,12 @@ public class DayAndNightServerGameTest {
                                     .filter(target -> target instanceof EntityTracker tracker && tracker.getEntity() == player)
                                     .isPresent(),
                             "it does not look at the player");
+                    companion.getBrain().setMemory(MemoryModuleType.WALK_TARGET, away);
                 })
-                .thenExecute(player::closeContainer)
+                .thenExecute(() -> {
+                    player.closeContainer();
+                    companion.getBrain().setMemory(MemoryModuleType.WALK_TARGET, away);
+                })
                 .thenWaitUntil(() -> helper.assertTrue(
                         horizontalDistance(companion.position(), held[0]) > 1.0, "it did not walk on once its screen closed"))
                 .thenExecute(() -> {
