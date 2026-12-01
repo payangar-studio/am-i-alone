@@ -13,21 +13,25 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * A companion's home: it claims the closest free bed it can walk to, one bed per claimant, keeps it
  * through saving and while a player sleeps in it, forgets it at night once it is broken or another
- * villager or companion sleeps in it, and frees it when it dies. Each test has its own plot ({@link
- * Homes#PLOT}).
+ * villager or companion sleeps in it, forgets and frees it at night once anything else occupies it,
+ * and frees it when it dies. Each test has its own plot ({@link Homes#PLOT}).
  */
 public class HomeServerGameTest {
     @GameTest(structure = Homes.PLOT, environment = Homes.DAY, maxTicks = 400)
@@ -98,7 +102,10 @@ public class HomeServerGameTest {
         Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
         BlockPos bed = Homes.placeBed(helper, Homes.ground(helper, 5, 0), Direction.EAST);
         Homes.giveHome(helper, companion, bed);
+        // In the level, as a real player is: the check looks for the sleeper in the bed's block.
         Player sleeper = helper.makeMockPlayer(GameType.SURVIVAL);
+        sleeper.snapTo(Vec3.atBottomCenterOf(Homes.ground(helper, 0, 6)), 0.0F, 0.0F);
+        helper.getLevel().addFreshEntity(sleeper);
         int[] ticksNearby = new int[1];
         helper.startSequence()
                 .thenExecute(() -> helper.assertTrue(sleeper.startSleeping(bed), "the player could not lie down"))
@@ -117,7 +124,10 @@ public class HomeServerGameTest {
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(
                         companion.getSleepingPos(), Optional.of(bed), "the bed it sleeps in once the player got up"))
-                .thenExecute(companion::discard)
+                .thenExecute(() -> {
+                    companion.discard();
+                    sleeper.discard();
+                })
                 .thenSucceed();
     }
 
@@ -223,6 +233,67 @@ public class HomeServerGameTest {
                 .thenExecute(() -> {
                     companion.discard();
                     sleeper.discard();
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Its bed marked occupied at night with nobody in it, a flag left behind: it could never sleep
+     * there. The companion forgets the bed and frees its ticket, as vanilla does for a bed taken by
+     * anything but a villager.
+     */
+    @GameTest(structure = Homes.PLOT, environment = Homes.NIGHT, maxTicks = 400)
+    public void aBedOccupiedByNobodyIsForgottenAndFreed(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
+        BlockPos bed = Homes.placeBed(helper, Homes.ground(helper, 5, 0), Direction.EAST);
+        Homes.giveHome(helper, companion, bed);
+        ServerLevel level = helper.getLevel();
+        level.setBlockAndUpdate(bed, level.getBlockState(bed).setValue(BedBlock.OCCUPIED, true));
+        forgetsAndFreesItsBed(helper, companion, bed, Optional.empty());
+    }
+
+    /**
+     * Another mob asleep in its bed at night, neither a villager, a companion nor a player: a pig, for
+     * a modded mob that sleeps in beds. The companion forgets the bed and frees its ticket.
+     */
+    @GameTest(structure = Homes.PLOT, environment = Homes.NIGHT, maxTicks = 400)
+    public void anotherMobAsleepInItsBedTakesItAndFreesIt(GameTestHelper helper) {
+        Homes.layFloor(helper);
+        ServerLevel level = helper.getLevel();
+        Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
+        BlockPos bed = Homes.placeBed(helper, Homes.ground(helper, 5, 0), Direction.EAST);
+        Homes.giveHome(helper, companion, bed);
+        Pig pig = EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND);
+        pig.snapTo(Vec3.atBottomCenterOf(Homes.ground(helper, 0, 6)), 0.0F, 0.0F);
+        // Without AI, it stays in the bed as a sleeper does: a pig's own AI walks it out.
+        pig.setNoAi(true);
+        level.addFreshEntity(pig);
+        helper.assertTrue(pig.startSleeping(bed), "the pig could not lie down");
+        forgetsAndFreesItsBed(helper, companion, bed, Optional.of(pig));
+    }
+
+    /**
+     * A companion whose bed is occupied, by {@code sleeper} or by nobody: it forgets the bed, frees its
+     * ticket, and does not claim it back while the bed stays occupied.
+     */
+    private static void forgetsAndFreesItsBed(
+            GameTestHelper helper, Companion companion, BlockPos bed, Optional<LivingEntity> sleeper) {
+        helper.startSequence()
+                .thenExecute(() -> helper.assertTrue(companion.getBrain().isActive(Activity.REST), "it does not rest at night"))
+                .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(companion), Optional.empty(), "its home in an occupied bed"))
+                .thenExecuteFor(100, () -> {
+                    helper.assertTrue(helper.getLevel().getBlockState(bed).getValue(BedBlock.OCCUPIED), "the bed is no longer occupied");
+                    sleeper.ifPresent(entity -> {
+                        helper.assertValueEqual(entity.getSleepingPos(), Optional.of(bed), "the bed the sleeper sleeps in");
+                        helper.assertTrue(entity.getBoundingBox().intersects(new AABB(bed)), "the sleeper is out of the bed");
+                    });
+                    helper.assertValueEqual(Homes.home(companion), Optional.empty(), "its home once given up");
+                    helper.assertTrue(!Homes.taken(helper, bed), "the ticket is still taken");
+                })
+                .thenExecute(() -> {
+                    companion.discard();
+                    sleeper.ifPresent(Entity::discard);
                 })
                 .thenSucceed();
     }
