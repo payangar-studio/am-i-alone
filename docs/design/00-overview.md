@@ -22,7 +22,7 @@ their own, and give it orders.
 |---|---|---|
 | `companion/` Companion | The character itself: looks and animates like a player, costs little when nobody needs it, keeps everything it has | Designed; first to build |
 | `ownership/` Ownership and modes | A player recruits a companion for emeralds, owns it and gives it orders, such as follow | Recruitment designed; next to build |
-| `behaviour/` Behaviour | What a companion does on its own: claims a bed, strolls by day, sleeps at night; later, follows its owner | First brick designed: home, day and night, the bed tooltip |
+| `behaviour/` Behaviour | What a companion does on its own: claims a bed, strolls by day, sleeps at night; later, follows its owner | First brick designed: home, day and night, the bed tooltip; then the home on the screen |
 | `places/` Where companions live | Where companions appear: villages for now, then taverns and structures | Not designed |
 | `debug/` Companion debug stick | The operators' debug mode: any companion's screen, with debug options | Designed |
 

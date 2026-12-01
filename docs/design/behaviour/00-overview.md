@@ -10,7 +10,8 @@ A companion lives like a villager. It claims a bed in the village it lives
 in: that bed is its home. By day it strolls around it, looks at the players
 who pass and opens the doors on its way. At night it walks back to its bed
 and sleeps there, then gets up in the morning. A player who aims at a bed
-sees whose it is.
+sees whose it is. Its owner sees its home on its screen, and can make the
+bed glow for a few seconds to find it.
 
 Decision: for now, companions live in villages, where the beds are
 (`../places/00-overview.md`). Until the places are designed, they appear by
@@ -30,6 +31,7 @@ showed a walking companion closing them.
 | `01-home.md` Home | How a companion gets a bed, when it loses it, and how the server finds who owns a bed |
 | `02-day-and-night.md` Day and night | What it does by day and by night, its speed, and why it stops for a player at its screen |
 | `03-bed-tooltip.md` Bed tooltip | What a player sees when aiming at a bed, and how the client learns it |
+| `04-home-on-screen.md` Home on the screen | The home line of the companion's screen, and showing the bed in the world: its glow and its waypoint |
 
 ## How it is built
 

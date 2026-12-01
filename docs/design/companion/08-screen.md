@@ -92,11 +92,15 @@ Tabs above the window, for real changes of page only:
 
 | Tab | The content on the right shows | Who sees it |
 |---|---|---|
-| Companion | Its owner, and its mode (a list to pick from) once the modes exist | Whoever opens the screen |
+| Companion | Its home (`../behaviour/04-home-on-screen.md`), and its mode (a list to pick from) once the modes exist | Whoever opens the screen |
 | Debug | Debug options: its owner, later changing it; its opinion of the player looking (`../ownership/02-reputation.md`), live | An operator holding the companion debug stick (`../debug/00-overview.md`) |
 
 Decision: the drawer belongs to the Companion tab; switching to Debug puts it
 away.
+
+Decision: the Companion tab does not show the owner. Only its owner opens
+that screen, so the line told them nothing; the owner shows on the Debug tab
+only.
 
 Decision: tabs and handles are drawn as a stack, as vanilla's creative and
 recipe book tabs: the selected one on top, with its full border and relief,
@@ -175,7 +179,7 @@ adds: whoever opened it without the stick must still be the owner.
 Fact: slot positions are fixed once the menu is built, so the storage slots
 sit at the drawer's open position and show only once it is fully out; the
 player's inventory cannot move either. The name column has room for the
-hearts up to 200 health; from 221 the owner line reaches the player's
+hearts up to 200 health; from 221 the home line reaches the player's
 inventory label, from about 380 the hearts cover its slots. Companions do not
 get that much health for now.
 
