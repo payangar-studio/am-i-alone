@@ -86,8 +86,8 @@ public final class Beds {
     /**
      * The owner of the bed whose head is {@code head}: the loaded companion or villager within {@link
      * #OWNER_RANGE} blocks whose {@code HOME} is that bed, in that dimension; the closest, should
-     * more than one name it. Empty for a free bed, and for a taken bed whose owner is not loaded
-     * there.
+     * more than one name it. Empty for a bed nobody names, and for a bed whose owner is not loaded
+     * there. A bed broken and placed again still has its owner, though its ticket is free.
      */
     public static Optional<LivingEntity> ownerOf(ServerLevel level, BlockPos head) {
         GlobalPos bed = GlobalPos.of(level.dimension(), head);

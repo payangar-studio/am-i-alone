@@ -53,6 +53,11 @@ final class Homes {
      * to the next night, after more than a minute of this one.
      */
     static final String LONG_NIGHT = "am_i_alone_gametest:long_night";
+    /**
+     * The morning, in a batch of its own: a test that moves the clock on to the night would put the
+     * companions of the other tests of its batch to bed.
+     */
+    static final String DAY_TO_NIGHT = "am_i_alone_gametest:day_to_night";
 
     private static final int MIDDLE = 56;
     /** How far from the middle the floor reaches: as far as a bed is claimed from. */

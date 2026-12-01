@@ -107,8 +107,8 @@ public final class CompanionBrain {
 
     /**
      * Always on: it swims, opens doors, looks and walks where the other behaviours say, wakes up
-     * once the night is over, claims a free bed while it has none, forgets a broken one, and stops
-     * for a player who has its screen open.
+     * once the night is over, claims a free bed while it has none, and stops for a player who has its
+     * screen open.
      */
     private static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Companion>>> core() {
         return ImmutableList.of(
@@ -116,7 +116,6 @@ public final class CompanionBrain {
                 Pair.of(0, InteractWithDoor.create()),
                 Pair.of(0, new LookAtTargetSink(45, 90)),
                 Pair.of(0, WakeUp.create()),
-                Pair.of(0, ForgetBrokenHome.create()),
                 Pair.of(1, new MoveToTargetSink()),
                 Pair.of(3, new StopForViewers()),
                 // As a villager, without the entity event a client's player does not handle.
@@ -136,13 +135,15 @@ public final class CompanionBrain {
     }
 
     /**
-     * At night: it walks to its bed and sleeps there. Without a bed, or with its bed out of reach
-     * tonight ({@link #HOME_OUT_OF_REACH}), it spends the night as a villager without one: it heads
-     * for a bed it could claim, if it has none, or ambles where it stands, and does not sleep.
+     * At night: it walks to its bed, checks it ({@link ValidateHome}) and sleeps there. Without a bed,
+     * or with its bed out of reach tonight ({@link #HOME_OUT_OF_REACH}), it spends the night as a
+     * villager without one: it heads for a bed it could claim, if it has none, or ambles where it
+     * stands, and does not sleep.
      */
     private static ImmutableList<Pair<Integer, ? extends BehaviorControl<? super Companion>>> rest() {
         return ImmutableList.of(
                 Pair.of(2, WalkToHome.create(SPEED_MODIFIER, 1, 150, TOO_LONG_UNREACHABLE)),
+                Pair.of(3, ValidateHome.create()),
                 Pair.of(3, new SleepInBed()),
                 Pair.of(5, withoutBed(ImmutableMap.of(MemoryModuleType.HOME, MemoryStatus.VALUE_ABSENT))),
                 Pair.of(5, withoutBed(ImmutableMap.of(
