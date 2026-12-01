@@ -38,7 +38,8 @@ import net.minecraft.world.waypoints.TrackedWaypoint;
 
 /**
  * The companion's home on its screen, over the network of a singleplayer world: the home line with
- * the bed's distance, then none once the bed is broken, the dimension's name for a bed in the
+ * a house and the bed's distance, then "No home" once the bed is broken, the longest
+ * texts fitting before the button, the dimension's name for a bed in the
  * Nether; "Show in world" greyed out for those and for a bed too far for the client, and its
  * compass pointing at the bed. Its press closes the screen, makes the bed glow behind a wall
  * (home_glow.png) and puts it on the locator bar (home_locator_bar.png), both for 10 seconds; the
@@ -74,19 +75,31 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
             });
             GlobalPos home = GlobalPos.of(Level.OVERWORLD, head);
 
-            // No home: "Home: none", the button greyed out, its compass without a target.
+            // No home: "No home", the button greyed out, its compass without a target.
             openScreen(context, server, companion);
-            context.waitFor(client -> screen(client).homeLine().equals("Home: none"));
+            context.waitFor(client -> screen(client).homeLine().equals("No home"));
+            check(
+                    context.computeOnClient(client -> screen(client).homeIconTint()) == 0xFF808080,
+                    "the house is not dimmed without a home");
+            // The longest texts of the line fit before the button, in English and in French.
+            for (String text : List.of(
+                    "9999 blocks", "No home", "The Nether", "Overworld", "9999 blocs", "Sans foyer", "Surface")) {
+                int width = context.computeOnClient(client -> client.font.width(text));
+                check(width <= CompanionScreen.homeTextRoom(), "\"" + text + "\" does not fit the home line: " + width);
+            }
             context.waitFor(client -> !screen(client).showActive());
             check(target(context).isEmpty(), "the compass has a target without a home");
 
             // A home: its distance, the button active, its compass pointing at the bed, as a plain compass.
             server.runOnServer(s -> giveHome(player(s).level(), companion(s, companion), head));
-            String distance = context.computeOnClient(client -> "Home: "
-                    + Mth.floor(Math.sqrt(client.player.distanceToSqr(Vec3.atCenterOf(head)))) + " blocks");
+            String distance = context.computeOnClient(client -> Mth.floor(Math.sqrt(client.player.distanceToSqr(Vec3.atCenterOf(head)))) + " blocks");
             context.waitFor(client -> screen(client).homeLine().equals(distance));
             context.waitFor(client -> screen(client).showActive());
             check(target(context).equals(Optional.of(home)), "the compass does not point at the bed: " + target(context));
+            check(
+                    context.computeOnClient(client -> screen(client).homeIconTint())
+                            == 0xFFFFFFFF,
+                    "the house is tinted with a home");
             check(
                     Boolean.FALSE.equals(context.computeOnClient(client ->
                             screen(client).showCompass().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE))),
@@ -94,7 +107,7 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
 
             // The bed broken: none.
             server.runOnServer(s -> breakBed(player(s).level(), head));
-            context.waitFor(client -> screen(client).homeLine().equals("Home: none"));
+            context.waitFor(client -> screen(client).homeLine().equals("No home"));
             context.waitFor(client -> !screen(client).showActive());
 
             // A bed too far for the client: its distance, the button greyed out.
@@ -103,13 +116,13 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
                 placeBed(player(s).level(), far.west());
                 giveHome(player(s).level(), companion(s, companion), far);
             });
-            context.waitFor(client -> screen(client).homeLine().startsWith("Home: 60"));
+            context.waitFor(client -> screen(client).homeLine().startsWith("60"));
             context.waitFor(client -> !screen(client).showActive());
 
             // A bed in the Nether: the dimension's name, the button greyed out.
             server.runOnServer(s -> companion(s, companion).getBrain()
                     .setMemory(MemoryModuleType.HOME, GlobalPos.of(Level.NETHER, origin)));
-            context.waitFor(client -> screen(client).homeLine().equals("Home: The Nether"));
+            context.waitFor(client -> screen(client).homeLine().equals("The Nether"));
             context.waitFor(client -> !screen(client).showActive());
 
             // The bed in sight again: the press closes the screen, the bed glows behind the wall

@@ -18,6 +18,7 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
@@ -39,8 +40,8 @@ import org.jspecify.annotations.Nullable;
  * weapons in slots, its home (Companion tab) or the debug options (Debug tab) under its bars, and,
  * on the Companion tab only, a drawer with its storage (Inventory) and its attributes (Attributes).
  *
- * <p>The home line shows its bed's item and its distance, or the dimension it is in, and its
- * coordinates in a tooltip; "Show in world" ends the line, a compass pointing at the bed, active
+ * <p>The home line shows a house and its bed's distance, or the dimension it is in, or, the house
+ * dimmed, "No home", and its coordinates in a tooltip; "Show in world" ends the line, a compass pointing at the bed, active
  * while the bed's chunk is loaded on this client. It closes the screen, makes the bed glow here
  * ({@link HomeGlow}) and asks the server for the waypoint on it, with vanilla's menu button packet.
  *
@@ -53,9 +54,16 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
     private static @Nullable Panel remembered;
     /** The size of a vanilla icon button, as the accessibility and language buttons. */
     private static final int SHOW_SIZE = 20;
-    /** The bed's item on the home line, centred on the text. */
-    private static final int ICON_OFFSET = -4;
-    private static final int ICON_GAP = 2;
+    /**
+     * The home line's icon: a house, 9 by 9, in its own colours, one pixel above the text's top so
+     * that it is centred on it.
+     */
+    private static final Identifier HOUSE = sprite("home");
+    private static final int HOUSE_SIZE = 9;
+    private static final int HOUSE_OFFSET = -1;
+    private static final int ICON_GAP = 3;
+    /** The house without a home: dimmed. */
+    private static final int NO_HOME_TINT = 0xFF808080;
 
     private @Nullable ShowHomeButton show;
     /** Where the home line was last drawn, from the screen's top: under the hearts. */
@@ -170,23 +178,23 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
             Draw.text(graphics, font, opinion, x, y + font.lineHeight + 2, INFO_WIDTH, Theme.TEXT);
             return;
         }
-        // The text stops short of "Show in world", at the line's end.
-        int end = x + INFO_WIDTH - SHOW_SIZE - ICON_GAP;
         HomeInfo.Home home = menu.home().orElse(null);
-        if (home == null) {
-            Draw.text(graphics, font, Component.translatable(KEY + "home.none"), x, y, end - x, Theme.TEXT);
-            return;
-        }
-        Component label = Component.translatable(KEY + "home");
-        Draw.text(graphics, font, label, x, y, Theme.TEXT);
-        int valueX = x + font.width(label) + ICON_GAP;
-        if (home.block().isPresent()) {
-            graphics.item(new ItemStack(home.block().get().asItem()), valueX, y + ICON_OFFSET);
-            valueX += 16 + ICON_GAP;
-        } else {
-            valueX += font.width(" ") - ICON_GAP;
-        }
-        Draw.text(graphics, font, where(home), valueX, y, end - valueX, Theme.TEXT);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOUSE, x, y + HOUSE_OFFSET, HOUSE_SIZE, HOUSE_SIZE, houseTint(home));
+        // The text stops short of "Show in world", at the line's end; a long dimension's name ends
+        // with an ellipsis.
+        int textX = x + HOUSE_SIZE + ICON_GAP;
+        int end = x + INFO_WIDTH - SHOW_SIZE - ICON_GAP;
+        Draw.text(graphics, font, homeText(home), textX, y, end - textX, home == null ? Theme.TEXT_DIM : Theme.TEXT);
+    }
+
+    /** The house's tint: none, in its own colours; dimmed without a home. */
+    private static int houseTint(HomeInfo.@Nullable Home home) {
+        return home == null ? NO_HOME_TINT : 0xFFFFFFFF;
+    }
+
+    /** The home line's text: where the bed is, or "No home". */
+    private Component homeText(HomeInfo.@Nullable Home home) {
+        return home == null ? Component.translatable(KEY + "home.none") : where(home);
     }
 
     /**
@@ -208,16 +216,24 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
                 KEY + "home.dimension." + id.getNamespace() + "." + id.getPath(), id.toString());
     }
 
-    /** The home line as it reads, without the bed's item, for the tests. */
+    /** The home line's text as it reads, for the tests. */
     public String homeLine() {
-        return menu.home()
-                .map(home -> Component.translatable(KEY + "home").getString() + " " + where(home).getString())
-                .orElseGet(() -> Component.translatable(KEY + "home.none").getString());
+        return homeText(menu.home().orElse(null)).getString();
+    }
+
+    /** The home line's icon's tint, for the tests. */
+    public int homeIconTint() {
+        return houseTint(menu.home().orElse(null));
+    }
+
+    /** The room the home line's text has before "Show in world", in pixels, for the tests. */
+    public static int homeTextRoom() {
+        return INFO_WIDTH - SHOW_SIZE - 2 * ICON_GAP - HOUSE_SIZE;
     }
 
     /**
-     * The home line's tooltip, over the line, short of "Show in world": the bed's coordinates as
-     * F3 writes a block position, then its dimension.
+     * The home line's tooltip, over the line, short of "Show in world": its title, then the bed's
+     * coordinates as F3 writes a block position, then its dimension.
      */
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -231,13 +247,15 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
             return;
         }
         int left = leftPos + INFO_X;
-        int top = topPos + homeLineY + ICON_OFFSET;
-        if (mouseX >= left && mouseX < left + INFO_WIDTH - SHOW_SIZE && mouseY >= top && mouseY < top + 16) {
+        int top = topPos + homeLineY + HOUSE_OFFSET;
+        if (mouseX >= left && mouseX < left + INFO_WIDTH - SHOW_SIZE && mouseY >= top && mouseY < top + HOUSE_SIZE) {
             BlockPos pos = home.bed().pos();
             graphics.setComponentTooltipForNextFrame(
                     font,
                     List.of(
-                            Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()),
+                            Component.translatable(KEY + "home"),
+                            Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ())
+                                    .withStyle(ChatFormatting.GRAY),
                             dimensionName(home.bed().dimension()).copy().withStyle(ChatFormatting.GRAY)),
                     mouseX,
                     mouseY);
@@ -279,7 +297,7 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
         }
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, CompanionMenu.SHOW_HOME_BUTTON);
         onClose();
-        HomeGlow.INSTANCE.show(minecraft, home.bed().pos());
+        HomeGlow.INSTANCE.show(minecraft, home.bed().pos(), menu.companion());
     }
 
     /** Its owner's name, as they were called when they recruited it; none before. */

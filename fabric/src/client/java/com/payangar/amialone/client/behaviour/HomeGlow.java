@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,7 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A bed shown in the world from the companion's screen, for the player who pressed "Show in
- * world" only: the lodestone compass's lock sound at the bed, then both halves glowing in white
+ * world" only: the lodestone compass's lock sound at the companion, then both halves glowing in white
  * through walls, as a glowing entity's outline, for {@link HomeWaypoints#TICKS} ticks. It ends
  * earlier once the block is no longer a bed or the player leaves the dimension.
  *
@@ -47,8 +48,11 @@ public final class HomeGlow {
 
     private HomeGlow() {}
 
-    /** Shows the bed at {@code pos}, either half, in the client's level; nothing when it holds no bed. */
-    public void show(Minecraft client, BlockPos pos) {
+    /**
+     * Shows the bed at {@code pos}, either half, in the client's level, the sound played at {@code
+     * companion}, whose screen showed it; nothing when it holds no bed.
+     */
+    public void show(Minecraft client, BlockPos pos, Entity companion) {
         ClientLevel level = client.level;
         if (level == null) {
             return;
@@ -60,7 +64,15 @@ public final class HomeGlow {
         head = bed.get();
         dimension = level.dimension();
         until = level.getGameTime() + HomeWaypoints.TICKS;
-        level.playLocalSound(head, SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 1.0F, 1.0F, false);
+        level.playLocalSound(
+                companion.getX(),
+                companion.getY(),
+                companion.getZ(),
+                SoundEvents.LODESTONE_COMPASS_LOCK,
+                SoundSource.PLAYERS,
+                1.0F,
+                1.0F,
+                false);
     }
 
     /** The head of the bed glowing now, if any. */
