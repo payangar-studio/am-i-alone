@@ -27,8 +27,10 @@ where the owner line was (`../companion/08-screen.md`):
 - Hovering the line shows the bed's coordinates and dimension. The exact
   position is a detail, not on the line itself.
 - A small icon button at the end of the line, "Show in world": a vanilla
-  button showing a lodestone compass, the item whose sound the effect plays.
-  It shows only when the companion has a home.
+  button showing a plain compass whose needle points at the bed, live, as the
+  compass in the player's hand points at its target. Without a home, or with
+  the bed in another dimension, the needle spins without ever settling, as a
+  compass does in the Nether, and the button is greyed out.
 - The tooltip reads the coordinates as vanilla's F3 writes a block position,
   `x, y, z`, then the dimension's name on a second line.
 
@@ -103,6 +105,21 @@ the home message. The server only adds the waypoint. The press reaches it
 through vanilla's menu button packet (`ServerboundContainerButtonClickPacket`,
 `clickMenuButton`), as the screen's tabs and drawer do
 (`../companion/08-screen.md`).
+
+### The compass
+
+Fact: a compass carrying the `lodestone_tracker` component points at the
+tracker's target; with no target, or a target in another dimension, its
+needle spins at random (`CompassAngleState.java:75-79`, `:106-111`). Drawn on
+a screen with `graphics.item`, its owner is the local player, so the needle
+follows the player's position and view and wobbles as in the hand
+(`GuiGraphicsExtractor.java:876-877`, `CompassAngleState.java:58-73`). The
+tracker gives the compass the enchantment glint (`CompassItem.java:30-32`).
+
+Decision: the button draws a compass stack built on the client, with a
+`LodestoneTracker` on the bed's head (or no target without a home), not
+tracked, and `enchantment_glint_override` set to false so that it looks like
+a plain compass. The server never sees that stack.
 
 ### What the client knows
 
