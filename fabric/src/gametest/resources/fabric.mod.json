@@ -16,7 +16,8 @@
       "com.payangar.amialone.gametest.ReputationServerGameTest",
       "com.payangar.amialone.gametest.HomeServerGameTest",
       "com.payangar.amialone.gametest.DayAndNightServerGameTest",
-      "com.payangar.amialone.gametest.BedOwnerServerGameTest"
+      "com.payangar.amialone.gametest.BedOwnerServerGameTest",
+      "com.payangar.amialone.gametest.HomeOnScreenServerGameTest"
     ],
     "fabric-client-gametest": [
       "com.payangar.amialone.gametest.ExampleClientGameTest",
