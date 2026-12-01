@@ -101,7 +101,8 @@ where possible. Taken from the modpack grimoire-et-sortileges.
   bed, hostile mobs and companions, a sleeping companion whose screen is
   opened (`behaviour/00-overview.md`); a baby villager's face on the bed
   tooltip (`behaviour/03-bed-tooltip.md`). Resolved: the movement speed, a
-  villager's; a bed broken and placed again; a bed out of reach; a sleeping
+  villager's; a bed broken and placed again, and two claimants of one bed;
+  a bed out of reach; a sleeping
   companion's bed occupied for a player; the villager's face under Fresh
   Animations (`behaviour/00-overview.md`).
 - Where companions live (`places/00-overview.md`).

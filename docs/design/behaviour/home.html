@@ -108,9 +108,9 @@
 <details class="tree-mobile"><summary>Pages</summary><div class="tree"><ul><li><a href="../index.html">Am I Alone?</a><ul><li><a href="../companion/index.html">Companion</a><ul><li><a href="../companion/entity.html">The entity</a></li><li><a href="../companion/facade.html">Client facade</a></li><li><a href="../companion/loading.html">World loading</a></li><li><a href="../companion/identity.html">Identity, names and skins</a></li><li><a href="../companion/saving.html">Saving</a></li><li><a href="../companion/death.html">Death</a></li><li><a href="../companion/inventory.html">Inventory</a></li><li><a href="../companion/screen.html">The companion's screen</a></li></ul></li><li><a href="../ownership/index.html">Ownership and modes</a><ul><li><a href="../ownership/recruitment.html">Recruitment</a></li><li><a href="../ownership/reputation.html">Reputation</a></li></ul></li><li><a href="../behaviour/index.html">Behaviour</a><ul><li><a href="../behaviour/home.html" class="here">Home</a></li><li><a href="../behaviour/day-and-night.html">Day and night</a></li><li><a href="../behaviour/bed-tooltip.html">Bed tooltip</a></li></ul></li><li><a href="../places/index.html">Where companions live</a></li><li><a href="../debug/index.html">Companion debug stick</a></li><li><a href="../sides.html">Sides</a></li></ul></li></ul></div></details>
 <div class="crumbs"><a href="../index.html">Am I Alone?</a> › <a href="../behaviour/index.html">Behaviour</a> › Home</div>
 <h1>Home</h1>
-<p class="lede">A companion's home is a bed, which it claims and keeps as a villager does, except that only breaking the bed takes it away.</p>
+<p class="lede">A companion's home is a bed, which it claims and checks as a villager does, except that a player sleeping in it, or a bed out of reach, never takes it away.</p>
 <h2 class="part"><span class="ptag game">In game</span></h2>
-<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion's home is a bed, exactly as a villager's. On its own, it claims the closest free bed within 48 blocks that it can walk to. A bed has one owner: two companions never share one, nor a companion and a villager.</div>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion's home is a bed, exactly as a villager's. On its own, it claims the closest free bed within 48 blocks that it can walk to. A bed has one owner; when two claimants name the same bed (a known limitation, below), whoever sleeps in it keeps it.</div>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>A companion takes a free bed whether villagers sleep in that village or not. A villager who has no bed yet may find the free beds taken by companions: accepted.</div>
 
@@ -128,11 +128,11 @@
 <path class="line" d="M190,105 L438,105" marker-end="url(#a)"/>
 <text x="314" y="98" text-anchor="middle" class="small">a free bed within 48 blocks it can walk to</text>
 <path class="line" d="M438,145 L192,145" marker-end="url(#a)"/>
-<text x="314" y="162" text-anchor="middle" class="small">the bed is broken, or broken and placed</text>
-<text x="314" y="176" text-anchor="middle" class="small">again (seen within 16 blocks)</text>
+<text x="314" y="162" text-anchor="middle" class="small">at night, within 16 blocks: the bed is broken,</text>
+<text x="314" y="176" text-anchor="middle" class="small">or a villager or companion sleeps in it</text>
 <path class="line" d="M500,90 C480,30 600,30 580,88" marker-end="url(#a)"/>
 <text x="540" y="22" text-anchor="middle" class="small">keeps it: a player sleeps in it, out of reach,</text>
-<text x="540" y="36" text-anchor="middle" class="small">another dimension</text>
+<text x="540" y="36" text-anchor="middle" class="small">another dimension, broken and placed again</text>
 <rect class="box-todo" x="250" y="220" width="180" height="56" rx="8"/>
 <text x="340" y="244" text-anchor="middle" class="title">Dead</text>
 <text x="340" y="264" text-anchor="middle" class="small">its bed's ticket is freed</text>
@@ -144,15 +144,45 @@
 </svg></figure>
 <ol class="legend">
 <li><strong>No home</strong>: no free bed it can reach. It strolls, and tries again every one to two seconds.</li>
-<li><strong>Has a bed</strong>: the bed's single ticket is its own; no other companion or villager can take it.</li>
+<li><strong>Has a bed</strong>: it took the bed's single ticket when it claimed it, so no other companion or villager can claim it. A bed broken and placed again has its ticket free (below).</li>
 <li><strong>Dead</strong>: it frees its bed, as a dying villager does.</li>
 </ol>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion loses its bed only when the bed is broken. Unlike a villager, it keeps it:</div>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>A companion checks its bed as a villager does, at night only, once within 16 blocks of it. It loses the bed when the bed is broken, or when it finds a villager or another companion asleep in it. Unlike a villager, it keeps it otherwise:</div>
 
-<div class="table"><table><tr><th>What happens</th><th>A villager</th><th>A companion</th></tr><tr><td>The bed is broken</td><td>Loses it</td><td>Loses it, and looks for another</td></tr><tr><td>The bed is broken and placed again at the same spot</td><td>Keeps naming it, while the new bed is free for anyone</td><td>Loses it: it is a new bed, which it may claim again as any free bed</td></tr><tr><td>A player sleeps in it</td><td>Loses it</td><td>Keeps it; it cannot lie down until the player gets up</td></tr><tr><td>It cannot reach the bed for a minute (1200 ticks)</td><td>Loses it</td><td>Keeps it, spends that night without it, and tries again the next night (<a href="day-and-night.html#out-of-reach">Day and night</a>)</td></tr><tr><td>It is in another dimension</td><td>Loses it</td><td>Keeps it, and spends the night without it (<a href="day-and-night.html#out-of-reach">Day and night</a>)</td></tr><tr><td>It dies</td><td>The bed is freed</td><td>The bed is freed</td></tr></table></div>
+<div class="table"><table><tr><th>What happens</th><th>A villager</th><th>A companion</th></tr><tr><td>The bed is broken</td><td>Loses it that night</td><td>Loses it that night, and looks for another</td></tr><tr><td>The bed is broken and placed again at the same spot</td><td>Keeps it, while the new bed's ticket is free for anyone</td><td>The same</td></tr><tr><td>A villager sleeps in it</td><td>Loses it, and leaves the ticket to the sleeper</td><td>The same</td></tr><tr><td>Another companion sleeps in it</td><td>Loses it, and frees the ticket</td><td>Loses it, and leaves the ticket to the sleeper</td></tr><tr><td>A player sleeps in it</td><td>Loses it, and frees the ticket</td><td>Keeps it; it cannot lie down until the player gets up</td></tr><tr><td>It cannot reach the bed for a minute (1200 ticks)</td><td>Loses it</td><td>Keeps it, spends that night without it, and tries again the next night (<a href="day-and-night.html#out-of-reach">Day and night</a>)</td></tr><tr><td>It is in another dimension</td><td>Loses it</td><td>Keeps it, and spends the night without it (<a href="day-and-night.html#out-of-reach">Day and night</a>)</td></tr><tr><td>It dies</td><td>The bed is freed</td><td>The bed is freed</td></tr></table></div>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>A bed broken and placed again is a new bed. Keeping it would leave the companion naming a bed whose place anyone can take: a villager could claim it, and both would own it.</div>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>Whoever sleeps in a bed keeps it. When a companion comes to its bed at night and finds a villager or another companion already asleep in it, it gives the bed up to the sleeper and looks for another. A sleeping player never makes it lose its bed: a player does not own beds the way villagers do.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Accepted, a known limitation: a bed broken and placed again keeps its owner, but its ticket is free, so another claimant (a villager, or a companion) can take it, by day or while the owner is away. The bed then has two owners until, one night, one of them finds the other asleep in it. Vanilla has the same gap between villagers.</div>
+
+<figure><svg viewBox="0 0 680 330" role="img"><title>Two claimants of one bed: the first to sleep in it keeps it</title><defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill: var(--fg)"/></marker></defs>
+<rect class="box-anchored" x="30" y="14" width="160" height="36" rx="6"/><text x="110" y="37" text-anchor="middle" class="lane">The companion</text>
+<rect class="box-plain" x="260" y="14" width="160" height="36" rx="6"/><text x="340" y="37" text-anchor="middle" class="lane">The bed</text>
+<rect class="box-core" x="490" y="14" width="160" height="36" rx="6"/><text x="570" y="37" text-anchor="middle" class="lane">A villager</text>
+<path class="lifeline" d="M110,50 L110,320"/><path class="lifeline" d="M340,50 L340,320"/><path class="lifeline" d="M570,50 L570,320"/>
+<circle class="dot" cx="340" cy="80" r="10"/><text x="340" y="84" text-anchor="middle" class="mark">1</text>
+<text x="360" y="84" class="small">broken and placed again: ticket free</text>
+<path class="line" d="M568,130 L342,130" marker-end="url(#b)"/>
+<text x="455" y="122" text-anchor="middle" class="small">claims it, takes the ticket</text>
+<circle class="dot" cx="590" cy="130" r="10"/><text x="590" y="134" text-anchor="middle" class="mark">2</text>
+<path class="line" d="M568,190 L342,190" marker-end="url(#b)"/>
+<text x="455" y="182" text-anchor="middle" class="small">at night, lies down first</text>
+<circle class="dot" cx="590" cy="190" r="10"/><text x="590" y="194" text-anchor="middle" class="mark">3</text>
+<path class="line" d="M112,250 L338,250" marker-end="url(#b)"/>
+<text x="225" y="242" text-anchor="middle" class="small">within 16 blocks: someone asleep</text>
+<circle class="dot" cx="90" cy="250" r="10"/><text x="90" y="254" text-anchor="middle" class="mark">4</text>
+<text x="120" y="288" class="small">forgets HOME, leaves the ticket,</text>
+<text x="120" y="303" class="small">looks for another bed</text>
+<circle class="dot" cx="90" cy="290" r="10"/><text x="90" y="294" text-anchor="middle" class="mark">5</text>
+</svg></figure>
+<ol class="legend">
+<li>The companion keeps naming the bed placed again, whose ticket nobody holds.</li>
+<li>A villager without a bed claims it by day: both now name the bed.</li>
+<li>That night, the villager reaches the bed first and sleeps.</li>
+<li>The companion comes within 16 blocks and finds the bed occupied by a sleeping villager.</li>
+<li>It gives the bed up and leaves the ticket taken, the villager's. Had it slept first, the villager would have given the bed up instead.</li>
+</ol>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>Intended: a player cannot wake a sleeping companion by clicking its bed: the bed answers "This bed is occupied", as for a bed where another player sleeps. Vanilla only kicks villagers out. A companion's bed is its own, as a player's is.</div>
 
@@ -162,8 +192,8 @@
 <ul class="map">
 <li>A companion summoned in a village with three beds, two of them taken by villagers, claims the third within a couple of seconds.</li>
 <li>A player sleeps in that bed for a night. The companion stands beside it, then lies down once the player gets up. It still owns the bed in the morning.</li>
-<li>The player breaks the bed. The companion forgets it the next time it comes within 16 blocks of it, and claims another free bed if there is one.</li>
-<li>The player breaks the bed and places it again where it was, the companion nearby. The companion forgets it at once, then claims it again within a couple of seconds, as a new free bed. A villager without a bed beside it may claim it first; they never both own it.</li>
+<li>The player breaks the bed by day. The companion keeps strolling around the spot until dusk, then forgets the bed on its way home, and claims another free bed if there is one.</li>
+<li>The player breaks the bed and places it again where it was. The companion keeps it and sleeps in it that night. A villager without a bed may claim the new bed in the meantime; that night, the first of the two to lie down keeps it, and the other gives it up.</li>
 </ul>
 <h2 class="part"><span class="ptag build">How it is built</span></h2>
 <h3>Claiming a bed</h3>
@@ -185,28 +215,40 @@
 <h3>Keeping it</h3>
 <div class="stmt is-fact"><span class="tag fact">Fact</span>Vanilla's villager loses its bed through two behaviours:</div>
 
-<div class="table"><table><tr><th>Behaviour</th><th>When it releases the bed</th><th>Where</th></tr><tr><td><code>ValidateNearbyPoi</code></td><td>Within 16 blocks: the point of interest is gone, or the bed is occupied while the villager is not sleeping (a player in it)</td><td><code>ValidateNearbyPoi.java:26-35</code></td></tr><tr><td><code>SetWalkTargetFromBlockMemory</code> (rest)</td><td>The bed is in another dimension, or unreachable for longer than 1200 ticks (<code>VillagerGoalPackages.java:127</code>), or 1000 tries find no position towards it</td><td><code>SetWalkTargetFromBlockMemory.java:28-53</code></td></tr></table></div>
+<div class="table"><table><tr><th>Behaviour</th><th>When it forgets the bed</th><th>Where</th></tr><tr><td><code>ValidateNearbyPoi</code> (rest, <code>VillagerGoalPackages.java:128</code>)</td><td>Within 16 blocks: the point of interest is gone; or the bed is occupied while the villager is not sleeping. A sleeping <code>Villager</code> in it keeps the ticket; anyone else (a player, a companion) has the ticket freed too</td><td><code>ValidateNearbyPoi.java:26-35</code>, <code>:45-53</code></td></tr><tr><td><code>SetWalkTargetFromBlockMemory</code> (rest)</td><td>The bed is in another dimension, or unreachable for longer than 1200 ticks (<code>VillagerGoalPackages.java:127</code>), or 1000 tries find no position towards it; it frees the ticket</td><td><code>SetWalkTargetFromBlockMemory.java:28-53</code></td></tr></table></div>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion uses neither:</div>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>The companion uses neither, but copies of both:</div>
 <ul class="map">
-<li>its own validator, in the core activity, forgets <code>HOME</code> when the bed's point of interest is gone, or when nobody holds its ticket. It checks within 16 blocks of the bed and in its dimension, as <code>ValidateNearbyPoi</code> (<code>:26</code>), so it never loads a far chunk to check. An occupied bed changes nothing.</li>
+<li><code>ValidateHome</code>, a copy of <code>ValidateNearbyPoi</code> in the rest activity, at the same place (priority 3, before <code>SleepInBed</code>). Within 16 blocks of the bed and in its dimension, so it never loads a far chunk, it reads the bed's position only:
+<ul class="map">
+<li>the point of interest is gone (<code>PoiManager.exists</code>): it forgets <code>HOME</code> (and <code>home_out_of_reach</code>, <a href="day-and-night.html#out-of-reach">Day and night</a>);</li>
+<li>the bed is occupied while the companion is not sleeping, and a <code>Villager</code> or another companion sleeps in it (the entities in the head's block): it forgets <code>HOME</code> and leaves the ticket taken, the sleeper's;</li>
+<li>a player in it changes nothing.</li>
+</ul></li>
 <li>its own copy of <code>SetWalkTargetFromBlockMemory</code>, which walks it to its bed and never releases it: a bed in another dimension, or out of reach for a minute, ends the walk home for the night instead, and the companion spends it as one without a bed (<a href="day-and-night.html#out-of-reach">Day and night</a>). The vanilla one is typed <code>Villager</code> anyway (<code>SetWalkTargetFromBlockMemory.java:14</code>).</li>
 </ul>
 
-<div class="stmt is-fact"><span class="tag fact">Fact</span>A bed broken and placed again is a new point of interest with its one ticket free: breaking the bed removes its point of interest (<code>PoiManager.remove</code>), placing one adds a fresh record (<code>PoiRecord</code>, free tickets at the type's maximum).</div>
+<div class="stmt is-fact"><span class="tag fact">Fact</span><code>PoiManager.exists</code> reads the one section that holds the position (<code>PoiManager.java:186-188</code>). The ticket has no such query: a count of taken tickets goes through <code>getInSquare</code>, which walks <code>floorDiv(radius, 16) + 1</code> chunks around the position over every section height, even at radius 0 (<code>PoiManager.java:87-93</code>, <code>:101-107</code>): 3 by 3 chunks, about 216 sections.</div>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>So the validator reads a free ticket as "not my bed any more". It is never free while the companion really owns the bed: its claim took the ticket (<code>AcquirePoi.java:106</code>), the ticket is saved with the point of interest (<code>PoiRecord.java:29-31</code>), and the mod frees it only on death, where the companion forgets the bed at the same time. The test is the count of <code>home</code> points at the bed's head with their ticket taken (<code>PoiManager.Occupancy.IS_OCCUPIED</code>, radius 0): none means forget.</div>
+<p>Ruled out:</p>
+<div class="table"><table><tr><th>Option</th><th>Why it is ruled out</th></tr><tr><td>Read the ticket, so that a bed broken and placed again (a new point of interest, its ticket free) counts as a new bed and is forgotten</td><td>Only a range query reads a ticket: about 216 section lookups, every tick, for each companion within 16 blocks of its bed. The case it settles is rare, and the first-sleeper rule settles it at night</td></tr><tr><td>Check by day too, every tick within 16 blocks</td><td>A villager checks at night only; by day the companion strolls around a broken bed's spot until dusk, which is harmless</td></tr></table></div>
 
-<div class="stmt is-fact"><span class="tag fact">Fact</span>Once it has forgotten the new bed, the companion has no <code>HOME</code>, so <code>AcquirePoi</code> runs again and may claim that same bed, as any free bed, often within the same tick.</div>
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A bed broken and placed again is a new point of interest with its one ticket free: breaking the bed removes its point of interest (<code>PoiManager.remove</code>), placing one adds a fresh record (<code>PoiRecord</code>, free tickets at the type's maximum). The companion keeps naming it; nothing holds its ticket (the known limitation, above).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Why the companion leaves the ticket to the sleeper. A villager or a companion only lies down in the bed its <code>HOME</code> names (<code>SleepInBed</code>), so a sleeper in the companion's bed names it too. Two claimants name one bed only after it was broken and placed again (or its ticket was freed, below): the ticket is then the one the other claimant took, and freeing it would let a third claim the bed. Vanilla does the same for a sleeping villager (<code>ValidateNearbyPoi.java:30-35</code>).</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A vanilla villager whose <code>HOME</code> is a bed where a companion sleeps forgets it and frees its ticket, since the sleeper is not a <code>Villager</code> (<code>ValidateNearbyPoi.java:32-35</code>). The companion keeps the bed with its ticket free: a third claimant may take it, and the first-sleeper rule settles it the next night.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>Once it has given its bed up, the companion has no <code>HOME</code>, so <code>AcquirePoi</code> looks for a bed again; it does not claim the one it gave up, whose ticket is taken.</div>
 
 <div class="stmt is-fact"><span class="tag fact">Fact</span><code>SleepInBed</code> refuses an occupied bed (<code>SleepInBed.java:60-63</code>), so a companion whose bed has a player in it stands beside it until the bed is free.</div>
 
 <div class="stmt is-fact"><span class="tag fact">Fact</span>A player clicking an occupied bed only kicks out a sleeping <code>Villager</code> (<code>AbstractBedBlock.java:126-133</code>); otherwise they get "This bed is occupied" (<code>AbstractBedBlock.java:100-103</code>).</div>
 
-<div class="stmt is-fact"><span class="tag fact">Fact</span>Edge case: a bed broken and placed again while the companion is more than 16 blocks away is checked only once it comes back within 16 blocks. If a villager claims the new bed in between, its ticket is taken by then, and the companion keeps naming it: they share it. Two vanilla villagers have the same window.</div>
-
 <h3>Releasing it</h3>
 <div class="stmt is-decision"><span class="tag decision">Decision</span>The companion frees its bed when it dies, as <code>Villager.die</code> does through <code>releaseAllPois</code> (<code>Villager.java:580-596</code>): with vanilla's guard that the point of interest still exists and is still a home (<code>Villager.java:609-625</code>), then <code>PoiManager.release</code>.</div>
+
+<div class="stmt is-fact"><span class="tag fact">Fact</span>A companion that dies while it shares its bed with another claimant frees the ticket that claimant took: the guard reads only the point of interest. Vanilla's dying villager does the same.</div>
 
 <div class="stmt is-fact"><span class="tag fact">Fact</span>A companion removed without dying (discarded) keeps the ticket taken with no one behind it, as a discarded villager does. The bed tooltip shows nothing for such a bed (<a href="bed-tooltip.html">Bed tooltip</a>).</div>
 

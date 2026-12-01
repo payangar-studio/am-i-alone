@@ -43,9 +43,9 @@ controls, driven by `MoveToTargetSink` and `LookAtTargetSink`.
 | Part | What it holds | Detail |
 |---|---|---|
 | Memories | `HOME` (its bed), the walk and look targets, `CANT_REACH_WALK_TARGET_SINCE`, `LAST_SLEPT`, `LAST_WOKEN`; the mod's `home_out_of_reach` (its bed out of reach tonight) | `01-home.md`, `02-day-and-night.md` |
-| Core activity | Swim, doors, the two sinks, wake up, claim a bed, forget a bed broken or placed again, stop for an open screen | `01-home.md`, `02-day-and-night.md` |
+| Core activity | Swim, doors, the two sinks, wake up, claim a bed, stop for an open screen | `01-home.md`, `02-day-and-night.md` |
 | Idle activity | Stroll around its bed, look at players | `02-day-and-night.md` |
-| Rest activity | Walk to its bed, sleep; with no bed or its bed out of reach, the night without one | `02-day-and-night.md` |
+| Rest activity | Walk to its bed, check it (broken, or a villager or companion asleep in it), sleep; with no bed or its bed out of reach, the night without one | `01-home.md`, `02-day-and-night.md` |
 | Schedule | Vanilla's `villager_activity` | `02-day-and-night.md` |
 
 Decision: most behaviours are vanilla's, reused as they are: they are typed
@@ -67,7 +67,8 @@ the mod's own.
   (`02-day-and-night.md`).
 
 Resolved: its movement speed, a villager's (`02-day-and-night.md`); a bed
-broken and placed again, a new bed (`01-home.md`); a bed out of reach, a
+broken and placed again, the same bed, whoever sleeps in it keeping it
+(`01-home.md`); a bed out of reach, a
 night without it, the bed kept (`02-day-and-night.md`); a sleeping
 companion's bed stays occupied for a player, as intended (`01-home.md`); the
 villager's face under Fresh Animations (`03-bed-tooltip.md`).

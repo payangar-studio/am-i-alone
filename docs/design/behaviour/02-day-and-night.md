@@ -110,12 +110,12 @@ typed `Villager`:
 | Core | `LookAtTargetSink` (45, 90), `MoveToTargetSink` | Vanilla, `:38`, `:45` | `Mob` |
 | Core | `WakeUp` | Vanilla, `:40` | `LivingEntity` |
 | Core | `AcquirePoi` on `home` | Vanilla, `:57` (`01-home.md`) | `PathfinderMob` |
-| Core | Forget a bed broken, or broken and placed again | The mod's, replaces `ValidateNearbyPoi` (`01-home.md`) | |
 | Core | Stop for an open screen | The mod's, after `LookAndFollowTradingPlayerSink` (below) | |
 | Idle | One of: `StrollAroundPoi` on `HOME`, `VillageBoundRandomStroll`, `DoNothing` | Vanilla | `PathfinderMob`, `LivingEntity` |
 | Idle | Look at players and creatures (`SetEntityLookTarget`) | Vanilla, `:274-292` | `LivingEntity` |
 | Idle, rest | `UpdateActivityFromSchedule` | Vanilla, `:143`, `:215` | `LivingEntity` |
 | Rest | Walk to its bed, or give up the night when it is out of reach | The mod's copy of `SetWalkTargetFromBlockMemory`, which never releases the bed (`01-home.md`, below) | |
+| Rest | Check its bed: forget it when broken, or when a villager or another companion sleeps in it | The mod's copy of `ValidateNearbyPoi` (`:128`), which keeps the bed with a player in it (`01-home.md`) | |
 | Rest | `SleepInBed` | Vanilla, `:129` | `LivingEntity` |
 | Rest | Without a bed, or with its bed out of reach tonight, one of: `SetClosestHomeAsWalkTarget`, `InsideBrownianWalk`, `DoNothing` | Vanilla, `:130-141`, without `GoToClosestVillage`, typed `Villager` | `PathfinderMob`, `LivingEntity` |
 
@@ -147,11 +147,14 @@ Fact, vanilla's sleep, reused as it is:
 1. At 12000, the schedule switches the Brain to rest.
 2. The companion's copy of `SetWalkTargetFromBlockMemory` gives a walk target
    at its bed.
-3. `SleepInBed` starts once the companion is within 2 blocks of its bed, the
+3. Within 16 blocks of the bed, its copy of `ValidateNearbyPoi` checks the bed
+   every tick: broken, or with a villager or another companion asleep in it,
+   the bed is forgotten (`01-home.md`).
+4. `SleepInBed` starts once the companion is within 2 blocks of its bed, the
    bed free and in its dimension, and not within 100 ticks of being woken
    (`SleepInBed.java:41-64`). It closes the doors the companion opened, calls
    `startSleeping` and sets `LAST_SLEPT` (`SleepInBed.java:78-99`).
-4. At dawn the schedule leaves rest; `WakeUp` calls `stopSleeping`
+5. At dawn the schedule leaves rest; `WakeUp` calls `stopSleeping`
    (`WakeUp.java:8-16`).
 
 Decision: the companion overrides `stopSleeping` to set `LAST_WOKEN`, as

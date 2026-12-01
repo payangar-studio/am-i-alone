@@ -1,13 +1,15 @@
 # Home
 
-A companion's home is a bed, which it claims and keeps as a villager does,
-except that only breaking the bed takes it away.
+A companion's home is a bed, which it claims and checks as a villager does,
+except that a player sleeping in it, or a bed out of reach, never takes it
+away.
 
 ## In game
 
 Decision: a companion's home is a bed, exactly as a villager's. On its own, it
 claims the closest free bed within 48 blocks that it can walk to. A bed has one
-owner: two companions never share one, nor a companion and a villager.
+owner; when two claimants name the same bed (a known limitation, below),
+whoever sleeps in it keeps it.
 
 Decision: a companion takes a free bed whether villagers sleep in that village
 or not. A villager who has no bed yet may find the free beds taken by
@@ -17,21 +19,32 @@ Decision: a companion with no free bed around has no home. It wanders, as by
 day, and keeps looking: once a bed is placed or freed within reach, it takes
 it.
 
-Decision: a companion loses its bed only when the bed is broken. Unlike a
-villager, it keeps it:
+Decision: a companion checks its bed as a villager does, at night only, once
+within 16 blocks of it. It loses the bed when the bed is broken, or when it
+finds a villager or another companion asleep in it. Unlike a villager, it
+keeps it otherwise:
 
 | What happens | A villager | A companion |
 |---|---|---|
-| The bed is broken | Loses it | Loses it, and looks for another |
-| The bed is broken and placed again at the same spot | Keeps naming it, while the new bed is free for anyone | Loses it: it is a new bed, which it may claim again as any free bed |
-| A player sleeps in it | Loses it | Keeps it; it cannot lie down until the player gets up |
+| The bed is broken | Loses it that night | Loses it that night, and looks for another |
+| The bed is broken and placed again at the same spot | Keeps it, while the new bed's ticket is free for anyone | The same |
+| A villager sleeps in it | Loses it, and leaves the ticket to the sleeper | The same |
+| Another companion sleeps in it | Loses it, and frees the ticket | Loses it, and leaves the ticket to the sleeper |
+| A player sleeps in it | Loses it, and frees the ticket | Keeps it; it cannot lie down until the player gets up |
 | It cannot reach the bed for a minute (1200 ticks) | Loses it | Keeps it, spends that night without it, and tries again the next night (`02-day-and-night.md`) |
 | It is in another dimension | Loses it | Keeps it, and spends the night without it (`02-day-and-night.md`) |
 | It dies | The bed is freed | The bed is freed |
 
-Decision: a bed broken and placed again is a new bed. Keeping it would leave
-the companion naming a bed whose place anyone can take: a villager could
-claim it, and both would own it.
+Decision: whoever sleeps in a bed keeps it. When a companion comes to its bed
+at night and finds a villager or another companion already asleep in it, it
+gives the bed up to the sleeper and looks for another. A sleeping player never
+makes it lose its bed: a player does not own beds the way villagers do.
+
+Fact, accepted (known limitation): a bed broken and placed again keeps its
+owner, but its ticket is free, so another claimant (a villager, or a companion)
+can take it, by day or while the owner is away. The bed then has two owners
+until, one night, one of them finds the other asleep in it. Vanilla has the
+same gap between villagers.
 
 Decision, intended: a player cannot wake a sleeping companion by clicking its
 bed: the bed answers "This bed is occupied", as for a bed where another
@@ -49,12 +62,13 @@ Examples:
 - A player sleeps in that bed for a night. The companion stands beside it,
   then lies down once the player gets up. It still owns the bed in the
   morning.
-- The player breaks the bed. The companion forgets it the next time it comes
-  within 16 blocks of it, and claims another free bed if there is one.
-- The player breaks the bed and places it again where it was, the companion
-  nearby. The companion forgets it at once, then claims it again within a
-  couple of seconds, as a new free bed. A villager without a bed beside it
-  may claim it first; they never both own it.
+- The player breaks the bed by day. The companion keeps strolling around the
+  spot until dusk, then forgets the bed on its way home, and claims another
+  free bed if there is one.
+- The player breaks the bed and places it again where it was. The companion
+  keeps it and sleeps in it that night. A villager without a bed may claim the
+  new bed in the meantime; that night, the first of the two to lie down keeps
+  it, and the other gives it up.
 
 ## How it is built
 
@@ -95,39 +109,65 @@ client's player, the companion's facade, does not handle.
 
 Fact: vanilla's villager loses its bed through two behaviours:
 
-| Behaviour | When it releases the bed | Where |
+| Behaviour | When it forgets the bed | Where |
 |---|---|---|
-| `ValidateNearbyPoi` | Within 16 blocks: the point of interest is gone, or the bed is occupied while the villager is not sleeping (a player in it) | `ValidateNearbyPoi.java:26-35` |
-| `SetWalkTargetFromBlockMemory` (rest) | The bed is in another dimension, or unreachable for longer than 1200 ticks (`VillagerGoalPackages.java:127`), or 1000 tries find no position towards it | `SetWalkTargetFromBlockMemory.java:28-53` |
+| `ValidateNearbyPoi` (rest, `VillagerGoalPackages.java:128`) | Within 16 blocks: the point of interest is gone; or the bed is occupied while the villager is not sleeping. A sleeping `Villager` in it keeps the ticket; anyone else (a player, a companion) has the ticket freed too | `ValidateNearbyPoi.java:26-35`, `:45-53` |
+| `SetWalkTargetFromBlockMemory` (rest) | The bed is in another dimension, or unreachable for longer than 1200 ticks (`VillagerGoalPackages.java:127`), or 1000 tries find no position towards it; it frees the ticket | `SetWalkTargetFromBlockMemory.java:28-53` |
 
-Decision: the companion uses neither:
+Decision: the companion uses neither, but copies of both:
 
-- its own validator, in the core activity, forgets `HOME` when the bed's point
-  of interest is gone, or when nobody holds its ticket. It checks within 16
-  blocks of the bed and in its dimension, as `ValidateNearbyPoi` (`:26`), so
-  it never loads a far chunk to check. An occupied bed changes nothing.
+- `ValidateHome`, a copy of `ValidateNearbyPoi` in the rest activity, at the
+  same place (priority 3, before `SleepInBed`). Within 16 blocks of the bed and
+  in its dimension, so it never loads a far chunk, it reads the bed's position
+  only:
+  - the point of interest is gone (`PoiManager.exists`): it forgets `HOME`
+    (and `home_out_of_reach`, `02-day-and-night.md`);
+  - the bed is occupied while the companion is not sleeping, and a `Villager`
+    or another companion sleeps in it (the entities in the head's block): it
+    forgets `HOME` and leaves the ticket taken, the sleeper's;
+  - a player in it changes nothing.
 - its own copy of `SetWalkTargetFromBlockMemory`, which walks it to its bed
   and never releases it: a bed in another dimension, or out of reach for a
   minute, ends the walk home for the night instead, and the companion spends
   it as one without a bed (`02-day-and-night.md`). The vanilla one is typed
   `Villager` anyway (`SetWalkTargetFromBlockMemory.java:14`).
 
+Fact: `PoiManager.exists` reads the one section that holds the position
+(`PoiManager.java:186-188`). The ticket has no such query: a count of taken
+tickets goes through `getInSquare`, which walks `floorDiv(radius, 16) + 1`
+chunks around the position over every section height, even at radius 0
+(`PoiManager.java:87-93`, `:101-107`): 3 by 3 chunks, about 216 sections.
+
+Ruled out:
+
+| Option | Why |
+|---|---|
+| Read the ticket, so that a bed broken and placed again (a new point of interest, its ticket free) counts as a new bed and is forgotten | Only a range query reads a ticket: about 216 section lookups, every tick, for each companion within 16 blocks of its bed. The case it settles is rare, and the first-sleeper rule settles it at night |
+| Check by day too, every tick within 16 blocks | A villager checks at night only; by day the companion strolls around a broken bed's spot until dusk, which is harmless |
+
 Fact: a bed broken and placed again is a new point of interest with its one
 ticket free: breaking the bed removes its point of interest
 (`PoiManager.remove`), placing one adds a fresh record (`PoiRecord`, free
-tickets at the type's maximum).
+tickets at the type's maximum). The companion keeps naming it; nothing holds
+its ticket (the known limitation, above).
 
-Decision: so the validator reads a free ticket as "not my bed any more".
-It is never free while the companion really owns the bed: its claim took the
-ticket (`AcquirePoi.java:106`), the ticket is saved with the point of
-interest (`PoiRecord.java:29-31`), and the mod frees it only on death, where
-the companion forgets the bed at the same time. The test is the count of
-`home` points at the bed's head with their ticket taken
-(`PoiManager.Occupancy.IS_OCCUPIED`, radius 0): none means forget.
+Fact: why the companion leaves the ticket to the sleeper. A villager or a
+companion only lies down in the bed its `HOME` names (`SleepInBed`), so a
+sleeper in the companion's bed names it too. Two claimants name one bed only
+after it was broken and placed again (or its ticket was freed, below): the
+ticket is then the one the other claimant took, and freeing it would let a
+third claim the bed. Vanilla does the same for a sleeping villager
+(`ValidateNearbyPoi.java:30-35`).
 
-Fact: once it has forgotten the new bed, the companion has no `HOME`, so
-`AcquirePoi` runs again and may claim that same bed, as any free bed, often
-within the same tick.
+Fact: a vanilla villager whose `HOME` is a bed where a companion sleeps forgets
+it and frees its ticket, since the sleeper is not a `Villager`
+(`ValidateNearbyPoi.java:32-35`). The companion keeps the bed with its ticket
+free: a third claimant may take it, and the first-sleeper rule settles it the
+next night.
+
+Fact: once it has given its bed up, the companion has no `HOME`, so
+`AcquirePoi` looks for a bed again; it does not claim the one it gave up,
+whose ticket is taken.
 
 Fact: `SleepInBed` refuses an occupied bed (`SleepInBed.java:60-63`), so a
 companion whose bed has a player in it stands beside it until the bed is free.
@@ -136,18 +176,16 @@ Fact: a player clicking an occupied bed only kicks out a sleeping `Villager`
 (`AbstractBedBlock.java:126-133`); otherwise they get "This bed is occupied"
 (`AbstractBedBlock.java:100-103`).
 
-Fact, edge case: a bed broken and placed again while the companion is more
-than 16 blocks away is checked only once it comes back within 16 blocks. If a
-villager claims the new bed in between, its ticket is taken by then, and the
-companion keeps naming it: they share it. Two vanilla villagers have the same
-window.
-
 ### Releasing it
 
 Decision: the companion frees its bed when it dies, as `Villager.die` does
 through `releaseAllPois` (`Villager.java:580-596`): with vanilla's guard that
 the point of interest still exists and is still a home
 (`Villager.java:609-625`), then `PoiManager.release`.
+
+Fact: a companion that dies while it shares its bed with another claimant
+frees the ticket that claimant took: the guard reads only the point of
+interest. Vanilla's dying villager does the same.
 
 Fact: a companion removed without dying (discarded) keeps the ticket taken
 with no one behind it, as a discarded villager does. The bed tooltip shows
