@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -134,14 +135,18 @@ public class HomeServerGameTest {
     /**
      * Its bed broken by day, it keeps naming it all day, and claims no other: a bed is checked only at
      * night, as a villager's. At night, within 16 blocks of it, it forgets it and claims the other.
+     *
+     * <p>A bed is checked only within 16 blocks of it, and a stroll can lead farther: walls keep the
+     * companion and the other bed within 12 blocks of the first, so the bed would be checked on every
+     * tick of the day, and is at night.
      */
     @GameTest(structure = Homes.PLOT, environment = Homes.DAY_TO_NIGHT, maxTicks = 800)
     public void aBrokenBedIsKeptByDayThenForgottenAtNightAndAnotherClaimed(GameTestHelper helper) {
         Homes.layFloor(helper);
+        wallIn(helper, 6);
         Companion companion = Homes.companionAt(helper, Homes.ground(helper, 0, 0));
         BlockPos first = Homes.placeBed(helper, Homes.ground(helper, 3, 0), Direction.EAST);
         BlockPos[] second = new BlockPos[1];
-        int[] ticksNearby = new int[1];
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(companion), Optional.of(first), "its first home"))
                 .thenExecute(() -> {
@@ -149,14 +154,13 @@ public class HomeServerGameTest {
                     second[0] = Homes.placeBed(helper, Homes.ground(helper, -4, 0), Direction.WEST);
                 })
                 .thenExecuteFor(200, () -> {
-                    if (companion.distanceToSqr(Vec3.atCenterOf(first)) < 16.0 * 16.0) {
-                        ticksNearby[0]++;
-                    }
+                    helper.assertTrue(
+                            first.closerToCenterThan(companion.position(), 16.0),
+                            "it is more than 16 blocks from its bed, where the bed is not checked: " + companion.position());
                     helper.assertTrue(companion.getBrain().isActive(Activity.IDLE), "it is not idle by day");
                     helper.assertValueEqual(Homes.home(companion), Optional.of(first), "its home by day once broken");
                 })
                 .thenExecute(() -> {
-                    helper.assertTrue(ticksNearby[0] >= 100, "it was within 16 blocks of its bed for " + ticksNearby[0] + " ticks only");
                     long now = Homes.clock(helper);
                     Homes.setClock(helper, now - Math.floorMod(now, 24000L) + 13000L);
                 })
@@ -316,6 +320,24 @@ public class HomeServerGameTest {
                 .thenWaitUntil(() -> helper.assertValueEqual(Homes.home(villager[0]), Optional.of(bed), "the villager's home"))
                 .thenExecute(() -> villager[0].discard())
                 .thenSucceed();
+    }
+
+    /**
+     * Walls of stone 3 high around the middle of the plot, {@code inside} blocks of floor on each side
+     * of it: nothing inside walks out.
+     */
+    private static void wallIn(GameTestHelper helper, int inside) {
+        BlockPos middle = Homes.ground(helper, 0, 0);
+        int wall = inside + 1;
+        for (int dx = -wall; dx <= wall; dx++) {
+            for (int dz = -wall; dz <= wall; dz++) {
+                if (Math.abs(dx) == wall || Math.abs(dz) == wall) {
+                    for (int dy = 0; dy < 3; dy++) {
+                        helper.getLevel().setBlockAndUpdate(middle.offset(dx, dy, dz), Blocks.STONE.defaultBlockState());
+                    }
+                }
+            }
+        }
     }
 
     /** {@code companion} saved, then loaded again, without entering the world. */
