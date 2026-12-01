@@ -184,8 +184,8 @@ public class HomeServerGameTest {
     }
 
     /**
-     * A villager asleep in its bed at night, one that claimed the bed while the companion was away:
-     * the companion gives the bed up to it, and leaves the ticket taken, the sleeper's.
+     * A villager asleep in its bed at night, one that names the bed too (as once the bed is placed
+     * again): the companion gives the bed up to it, and leaves the ticket taken, the sleeper's.
      */
     @GameTest(structure = Homes.PLOT, environment = Homes.NIGHT, maxTicks = 400)
     public void aVillagerAsleepInItsBedTakesItWithTheTicket(GameTestHelper helper) {
