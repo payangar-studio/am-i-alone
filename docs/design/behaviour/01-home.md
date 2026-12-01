@@ -21,8 +21,8 @@ it.
 
 Decision: a companion checks its bed as a villager does, at night only, once
 within 16 blocks of it. It loses the bed when the bed is broken, or when it
-finds a villager or another companion asleep in it. Unlike a villager, it
-keeps it otherwise:
+finds the bed occupied by anything but a sleeping player. Unlike a villager,
+it keeps it otherwise:
 
 | What happens | A villager | A companion |
 |---|---|---|
@@ -31,6 +31,7 @@ keeps it otherwise:
 | A villager sleeps in it | Loses it, and leaves the ticket to the sleeper | The same |
 | Another companion sleeps in it | Loses it, and frees the ticket | Loses it, and leaves the ticket to the sleeper |
 | A player sleeps in it | Loses it, and frees the ticket | Keeps it; it cannot lie down until the player gets up |
+| Anything else occupies it: another mob asleep in it (a mob of another mod), or the bed marked occupied with nobody inside | Loses it, and frees the ticket | The same |
 | It cannot reach the bed for a minute (1200 ticks) | Loses it | Keeps it, spends that night without it, and tries again the next night (`02-day-and-night.md`) |
 | It is in another dimension | Loses it | Keeps it, and spends the night without it (`02-day-and-night.md`) |
 | It dies | The bed is freed | The bed is freed |
@@ -39,6 +40,12 @@ Decision: whoever sleeps in a bed keeps it. When a companion comes to its bed
 at night and finds a villager or another companion already asleep in it, it
 gives the bed up to the sleeper and looks for another. A sleeping player never
 makes it lose its bed: a player does not own beds the way villagers do.
+
+Decision: only a sleeping player lets a companion keep a bed it finds
+occupied. Anything else in it (a mob of another mod that sleeps in beds, or
+nobody at all under an occupied flag left behind) makes it forget the bed and
+free the ticket, as a villager does. Otherwise it would keep a bed it can never
+lie down in, every night.
 
 Fact, accepted (known limitation): a bed broken and placed again keeps its
 owner, but its ticket is free, so another claimant (a villager, or a companion)
@@ -69,6 +76,8 @@ Examples:
   keeps it and sleeps in it that night. A villager without a bed may claim the
   new bed in the meantime; that night, the first of the two to lie down keeps
   it, and the other gives it up.
+- A mob of another mod lies down in the companion's bed. That night the
+  companion finds it there, forgets the bed, frees it, and looks for another.
 
 ## How it is built
 
@@ -122,10 +131,16 @@ Decision: the companion uses neither, but copies of both:
   only:
   - the point of interest is gone (`PoiManager.exists`): it forgets `HOME`
     (and `home_out_of_reach`, `02-day-and-night.md`);
-  - the bed is occupied while the companion is not sleeping, and a `Villager`
-    or another companion sleeps in it (the entities in the head's block): it
-    forgets `HOME` and leaves the ticket taken, the sleeper's;
-  - a player in it changes nothing.
+  - the bed is occupied (`BedBlock.OCCUPIED`) while the companion is not
+    sleeping; it looks at who sleeps in the head's block, as vanilla:
+    - a `Villager` or another companion: it forgets `HOME` and leaves the
+      ticket taken, the sleeper's;
+    - a player: nothing changes;
+    - anyone else, or nobody: it forgets `HOME` and frees the ticket
+      (`PoiManager.release`), as vanilla does for a sleeper that is not a
+      `Villager` (`ValidateNearbyPoi.java:32-35`). The point of interest
+      exists at that point, which is vanilla's guard: the check for a broken
+      bed comes first.
 - its own copy of `SetWalkTargetFromBlockMemory`, which walks it to its bed
   and never releases it: a bed in another dimension, or out of reach for a
   minute, ends the walk home for the night instead, and the companion spends
@@ -158,6 +173,12 @@ after it was broken and placed again (or its ticket was freed, below): the
 ticket is then the one the other claimant took, and freeing it would let a
 third claim the bed. Vanilla does the same for a sleeping villager
 (`ValidateNearbyPoi.java:30-35`).
+
+Fact: a bed can stay occupied with nobody in it. `stopSleeping` clears the
+flag only when the bed's chunk is loaded (`LivingEntity.java:3822-3828`).
+`SleepInBed` refuses such a bed, and the companion's bed test refuses to claim
+it, like the villager's: once forgotten, nobody claims it until the flag is
+cleared.
 
 Fact: a vanilla villager whose `HOME` is a bed where a companion sleeps forgets
 it and frees its ticket, since the sleeper is not a `Villager`

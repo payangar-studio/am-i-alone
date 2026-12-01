@@ -115,7 +115,7 @@ typed `Villager`:
 | Idle | Look at players and creatures (`SetEntityLookTarget`) | Vanilla, `:274-292` | `LivingEntity` |
 | Idle, rest | `UpdateActivityFromSchedule` | Vanilla, `:143`, `:215` | `LivingEntity` |
 | Rest | Walk to its bed, or give up the night when it is out of reach | The mod's copy of `SetWalkTargetFromBlockMemory`, which never releases the bed (`01-home.md`, below) | |
-| Rest | Check its bed: forget it when broken, or when a villager or another companion sleeps in it | The mod's copy of `ValidateNearbyPoi` (`:128`), which keeps the bed with a player in it (`01-home.md`) | |
+| Rest | Check its bed: forget it when broken, or when anything but a sleeping player occupies it | The mod's copy of `ValidateNearbyPoi` (`:128`), which keeps the bed with a player in it (`01-home.md`) | |
 | Rest | `SleepInBed` | Vanilla, `:129` | `LivingEntity` |
 | Rest | Without a bed, or with its bed out of reach tonight, one of: `SetClosestHomeAsWalkTarget`, `InsideBrownianWalk`, `DoNothing` | Vanilla, `:130-141`, without `GoToClosestVillage`, typed `Villager` | `PathfinderMob`, `LivingEntity` |
 
@@ -148,8 +148,8 @@ Fact, vanilla's sleep, reused as it is:
 2. The companion's copy of `SetWalkTargetFromBlockMemory` gives a walk target
    at its bed.
 3. Within 16 blocks of the bed, its copy of `ValidateNearbyPoi` checks the bed
-   every tick: broken, or with a villager or another companion asleep in it,
-   the bed is forgotten (`01-home.md`).
+   every tick: broken, or occupied by anything but a sleeping player, the bed
+   is forgotten (`01-home.md`).
 4. `SleepInBed` starts once the companion is within 2 blocks of its bed, the
    bed free and in its dimension, and not within 100 ticks of being woken
    (`SleepInBed.java:41-64`). It closes the doors the companion opened, calls
