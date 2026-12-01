@@ -18,6 +18,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -29,12 +32,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 
 /**
  * The companion's armor and screen seen from a client: its armor on it in the world, then its
- * screen with the drawer closed, open on its storage, open on its attributes, and on the Debug tab,
+ * screen, its home a bed behind the player, with the drawer closed, open on its storage, open on its attributes, and on the Debug tab,
  * which closes the drawer, each compared with a reference render of src/gametest/resources/templates/
  * (companion_armor.png, companion_screen.png, companion_screen_storage.png,
  * companion_screen_attributes.png, companion_screen_debug.png); then its hearts going down when it
@@ -74,6 +82,17 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
                 Screenshots.compare(context, "companion_armor");
             }
 
+            // Its home, a red bed behind the player, out of the render above.
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                ServerLevel level = player.level();
+                BlockPos foot = player.blockPosition().north(3);
+                BlockState bed = Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+                level.setBlockAndUpdate(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
+                level.setBlockAndUpdate(foot.west(), bed.setValue(BedBlock.PART, BedPart.HEAD));
+                ((LivingEntity) level.getEntity(id)).getBrain()
+                        .setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), foot.west()));
+            });
             // This companion has no owner: the debug stick opens its screen.
             world.getServer().runOnServer(server -> {
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
@@ -83,7 +102,8 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
             // The 3D view follows the mouse: a fixed cursor, in the tabs' row, over nothing.
             context.getInput().setCursorPos(634, 46);
             context.waitFor(client -> screen(client).getMenu()
-                    .getSlot(CompanionMenu.WEAPONS_START).getItem().is(Items.IRON_SWORD));
+                    .getSlot(CompanionMenu.WEAPONS_START).getItem().is(Items.IRON_SWORD)
+                    && screen(client).getMenu().home().isPresent());
             context.waitTicks(5);
             screenshot(context, compare, "companion_screen");
 
