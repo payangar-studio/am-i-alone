@@ -17,12 +17,22 @@ kind = "file"
 
 [[files]]
 path = ".claude/skills/mod-feature-design/SKILL.md"
-sha256 = "a4ee5415c8665ed076732cece0d0e2eb8598df5ef9b37b4a81c8447d41dec276"
+sha256 = "0f1fa7a0ad329a61bb7a48d08cb215076779a8164991dfd87ad616faa118c45f"
+kind = "file"
+
+[[files]]
+path = ".claude/skills/mod-human-validation/SKILL.md"
+sha256 = "badddf55ccd5d1161d14dfd4a0172b909d3fc5d9657eb2d0bf82e43124705d07"
 kind = "file"
 
 [[files]]
 path = ".claude/skills/mod-port/SKILL.md"
 sha256 = "ce8bcc71ac01d63dd0cb2500e3aa716ef73e8587a3cbacdcdbaf315b4136941a"
+kind = "file"
+
+[[files]]
+path = ".claude/skills/mod-texture/SKILL.md"
+sha256 = "7f6ae72602a22e41936bb476784c65c6bd8bb11855b7b5a3013430f996ebee37"
 kind = "file"
 
 [[files]]
@@ -36,13 +46,18 @@ sha256 = "08c7c162f7d15b04235f262df1a8da14444e629b3a773148c520eee884321a95"
 kind = "file"
 
 [[files]]
+path = ".gitattributes"
+sha256 = "0991acf25d68523395c2d3a45f4c38c61e0dfcd4cfd35c8acbbeed57e15a772f"
+kind = "block"
+
+[[files]]
 path = ".github/workflows/mod-agents-md.yml"
 sha256 = "03c654980766295ca53e7931897f9bd7f3133b5467296abf92739018b6481a4a"
 kind = "file"
 
 [[files]]
 path = ".github/workflows/mod-publish.yml"
-sha256 = "2d632bacd2a8c8112d35810ae305a578a10adb117ea78580687cbcf17cf4ec7a"
+sha256 = "50aa8d78a2101f0f8947f5f0406e8795ca1bdfa1d242b7fae6bae67e7389cd34"
 kind = "file"
 
 [[files]]
@@ -52,7 +67,7 @@ kind = "file"
 
 [[files]]
 path = ".gitignore"
-sha256 = "78889ec72e95a27d971ac5d4e41373aad4d3e029f69cbd5eb11ec30334598c34"
+sha256 = "c4ab27a1c9f2125bd1d718beb7f153300191c8cd5a8819448929e3661927757e"
 kind = "block"
 
 [[files]]
@@ -72,7 +87,7 @@ kind = "file"
 
 [[files]]
 path = "AGENTS.md"
-sha256 = "4abc6c89e7032a2f26604a07b197d1d6af6581ec6709a54ca70301a2185446da"
+sha256 = "1fa9ae9c9d256d69319371d0887ecb00a70ca56e7b1bd680f272c16ed5d104d8"
 kind = "block"
 
 [[files]]
@@ -117,7 +132,7 @@ kind = "file"
 
 [[files]]
 path = "build-logic/src/main/kotlin/Runs.kt"
-sha256 = "f5a20f7b5a787595b79fb4c251eefbc46cb1513ea65489f54c2719d408ef279e"
+sha256 = "d36421c8053de9725ede0e4c3b81302fd707b22c112c16803780ec4409fb2416"
 kind = "file"
 
 [[files]]
@@ -137,7 +152,7 @@ kind = "file"
 
 [[files]]
 path = "build-logic/src/main/kotlin/mod.fabric.gradle.kts"
-sha256 = "37934d886c1ca3c0b56f6e9bd07e7b28f52a3c35ebde8e4514f7c96893eeb432"
+sha256 = "6a0814f41bc176f387819d92159291039e79bb7dbbadaaab78187c8bde74377d"
 kind = "file"
 
 [[files]]
@@ -147,7 +162,7 @@ kind = "file"
 
 [[files]]
 path = "build-logic/src/main/kotlin/mod.neoforge.gradle.kts"
-sha256 = "81c0408a2520060be6186eb64d12dbd10fdb6a9e5f40ca283642edf8c0bc90c9"
+sha256 = "8b12529cdbb650e622279541bdc197561194694be683e482c5faa1c42f79d999"
 kind = "file"
 
 [[files]]
@@ -457,7 +472,7 @@ kind = "file"
 
 [[files]]
 path = "gradlew.bat"
-sha256 = "ad2fac6060c5b929bed15d428e09483e52747d0120874346861ad4ec324af64c"
+sha256 = "5cba6dba436cdb66103c01c802100b6517833299e04b8a192b433a9c58acb8a8"
 kind = "file"
 
 [[files]]

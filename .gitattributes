@@ -1,0 +1,7 @@
+# mod:begin
+# Text files stay LF on every machine, whatever core.autocrlf says: update
+# compares the socle's files with what it wrote, and gradlew is a shell script.
+* text=auto eol=lf
+# cmd.exe can miss the labels of a batch file with LF line endings.
+*.bat text eol=crlf
+# mod:end
