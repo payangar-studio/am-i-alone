@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
 import com.payangar.amialone.companion.Companion;
 import com.payangar.amialone.companion.CompanionInventory;
 import com.payangar.amialone.companion.CompanionMenu;
-import com.payangar.amialone.companion.CompanionMenu.Panel;
 import com.payangar.amialone.companion.CompanionMenu.Tab;
 import com.payangar.amialone.companion.CompanionOwner;
 import com.payangar.amialone.companion.Companions;
@@ -158,18 +157,18 @@ public class CompanionInventoryServerGameTest {
     }
 
     /**
-     * From the player, armor to its slot and weapons to a free designated weapon slot, storage open or
-     * not; anything else to the storage while the storage is open only. From the companion, back.
+     * From the player, on the Info tab, armor to its slot and weapons to a free designated weapon
+     * slot, anything else staying; on the Inventory tab, everything to the storage, the equipment
+     * untouched. From the companion, back.
      */
     @GameTest
     public void shiftClickSortsAsAPlayerInventory(GameTestHelper helper) {
-        for (boolean storage : List.of(false, true)) {
+        for (Tab tab : List.of(Tab.INFO, Tab.INVENTORY)) {
             Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
             Player player = helper.makeMockPlayer(GameType.SURVIVAL);
             CompanionMenu menu = new CompanionMenu(1, player.getInventory(), companion, false);
-            if (storage) {
-                helper.assertTrue(menu.clickMenuButton(player, CompanionMenu.OPEN_STORAGE_BUTTON), "the storage did not open");
-            }
+            helper.assertTrue(menu.clickMenuButton(player, tab.ordinal()), "the tab did not open: " + tab);
+            boolean storage = tab == Tab.INVENTORY;
             List<Item> carried = List.of(Items.IRON_HELMET, Items.IRON_SWORD, Items.SHIELD, Items.DIRT, Items.BOW);
             for (int i = 0; i < carried.size(); i++) {
                 player.getInventory().setItem(9 + i, new ItemStack(carried.get(i)));
@@ -177,33 +176,38 @@ public class CompanionInventoryServerGameTest {
                 menu.clicked(CompanionMenu.PLAYER_START + i, 0, ContainerInput.QUICK_MOVE, player);
             }
             CompanionInventory inventory = companion.inventory();
-            String on = storage ? " with the storage open" : " with the storage closed";
-            helper.assertValueEqual(companion.getItemBySlot(EquipmentSlot.HEAD).getItem(), Items.IRON_HELMET, "armor" + on);
+            String on = " on the " + tab + " tab";
             helper.assertValueEqual(
-                    inventory.getItem(CompanionInventory.PRIMARY_WEAPON).getItem(), Items.IRON_SWORD, "primary" + on);
+                    companion.getItemBySlot(EquipmentSlot.HEAD).getItem(), storage ? Items.AIR : Items.IRON_HELMET, "armor" + on);
             helper.assertValueEqual(
-                    inventory.getItem(CompanionInventory.SECONDARY_WEAPON).getItem(), Items.SHIELD, "secondary" + on);
-            helper.assertValueEqual(inventory.getItem(0).getItem(), storage ? Items.DIRT : Items.AIR, "first storage slot" + on);
+                    inventory.getItem(CompanionInventory.PRIMARY_WEAPON).getItem(),
+                    storage ? Items.AIR : Items.IRON_SWORD,
+                    "primary" + on);
             helper.assertValueEqual(
-                    inventory.getItem(1).getItem(), storage ? Items.BOW : Items.AIR, "a weapon with no free weapon slot" + on);
+                    inventory.getItem(CompanionInventory.SECONDARY_WEAPON).getItem(),
+                    storage ? Items.AIR : Items.SHIELD,
+                    "secondary" + on);
+            for (int i = 0; i < carried.size(); i++) {
+                helper.assertValueEqual(
+                        inventory.getItem(i).getItem(), storage ? carried.get(i) : Items.AIR, "storage slot " + i + on);
+            }
             helper.assertValueEqual(
                     player.getInventory().countItem(Items.DIRT) + player.getInventory().countItem(Items.BOW),
                     storage ? 0 : 2,
                     "dirt and bow left to the player" + on);
 
-            menu.clicked(CompanionMenu.ARMOR_START, 0, ContainerInput.QUICK_MOVE, player);
-            helper.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "the helmet stayed on the companion" + on);
-            helper.assertTrue(player.getInventory().contains(new ItemStack(Items.IRON_HELMET)), "the helmet is not back" + on);
+            menu.clicked(storage ? CompanionMenu.STORAGE_START : CompanionMenu.ARMOR_START, 0, ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(
+                    player.getInventory().contains(new ItemStack(Items.IRON_HELMET)), "the helmet is not back" + on);
             companion.discard();
         }
         helper.succeed();
     }
 
     /**
-     * While the storage is closed, the storage takes and gives nothing whatever the client sends:
-     * clicks, shift-clicks and double-click gathering, through the server's packet handler. After
-     * the storage's open button it does, until the drawer's close button, or until the Debug tab,
-     * which closes the drawer and on which the storage does not open.
+     * Off the Inventory tab, the storage takes and gives nothing whatever the client sends:
+     * clicks, shift-clicks and double-click gathering, through the server's packet handler. On the
+     * Inventory tab it does, until the Info tab, or the Debug tab.
      */
     @GameTest
     public void storageTakesNothingWhileClosed(GameTestHelper helper) {
@@ -214,17 +218,15 @@ public class CompanionInventoryServerGameTest {
             CompanionMenu.open(player, companion, true);
             CompanionMenu menu = (CompanionMenu) player.containerMenu;
             CompanionInventory storage = companion.inventory();
+            helper.assertValueEqual(menu.tab(), Tab.INFO, "the tab once the screen opened");
             checkStorage(helper, player, menu, storage, false, " once the screen opened");
-            pressButton(player, menu, CompanionMenu.OPEN_STORAGE_BUTTON);
-            checkStorage(helper, player, menu, storage, true, " after the open button");
-            pressButton(player, menu, CompanionMenu.CLOSE_DRAWER_BUTTON);
-            checkStorage(helper, player, menu, storage, false, " after the close button");
-            pressButton(player, menu, CompanionMenu.OPEN_STORAGE_BUTTON);
+            pressButton(player, menu, Tab.INVENTORY.ordinal());
+            checkStorage(helper, player, menu, storage, true, " on the Inventory tab");
+            pressButton(player, menu, Tab.INFO.ordinal());
+            checkStorage(helper, player, menu, storage, false, " back on the Info tab");
             pressButton(player, menu, Tab.DEBUG.ordinal());
             helper.assertValueEqual(menu.tab(), Tab.DEBUG, "the tab after the Debug tab's button");
-            checkStorage(helper, player, menu, storage, false, " after the Debug tab's button");
-            pressButton(player, menu, CompanionMenu.OPEN_STORAGE_BUTTON);
-            checkStorage(helper, player, menu, storage, false, " after the open button on the Debug tab");
+            checkStorage(helper, player, menu, storage, false, " on the Debug tab");
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
@@ -232,37 +234,40 @@ public class CompanionInventoryServerGameTest {
     }
 
     /**
-     * The drawer's Attributes panel closes the storage: opened directly or swapped in from the
-     * Inventory panel, the storage takes and gives nothing, shift-clicks included; swapped back, it
-     * does again; the close button closes the drawer whatever its panel. The Debug tab, which
-     * closes the drawer, refuses the Attributes panel too.
+     * On the Inventory tab, the armor and the designated weapons take and give nothing whatever the
+     * client sends, through the server's packet handler; on the Info and Debug tabs they do.
      */
     @GameTest
-    public void attributesPanelClosesTheStorage(GameTestHelper helper) {
-        ServerPlayer player = connectPlayer(helper, "attributes_user");
+    public void equipmentTakesNothingOnTheInventoryTab(GameTestHelper helper) {
+        ServerPlayer player = connectPlayer(helper, "equipment_user");
         try {
             Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
             player.snapTo(helper.absoluteVec(new Vec3(1.5, 2.0, 3.5)));
             CompanionMenu.open(player, companion, true);
             CompanionMenu menu = (CompanionMenu) player.containerMenu;
-            CompanionInventory storage = companion.inventory();
-            pressButton(player, menu, CompanionMenu.OPEN_ATTRIBUTES_BUTTON);
-            helper.assertValueEqual(menu.panel(), Panel.ATTRIBUTES, "the panel after the Attributes button");
-            checkStorage(helper, player, menu, storage, false, " on the Attributes panel");
-            pressButton(player, menu, CompanionMenu.OPEN_STORAGE_BUTTON);
-            helper.assertValueEqual(menu.panel(), Panel.INVENTORY, "the panel after swapping to the Inventory");
-            checkStorage(helper, player, menu, storage, true, " swapped to the Inventory panel");
-            pressButton(player, menu, CompanionMenu.OPEN_ATTRIBUTES_BUTTON);
-            helper.assertValueEqual(menu.panel(), Panel.ATTRIBUTES, "the panel after swapping to the Attributes");
-            checkStorage(helper, player, menu, storage, false, " swapped to the Attributes panel");
-            pressButton(player, menu, CompanionMenu.CLOSE_DRAWER_BUTTON);
-            helper.assertTrue(menu.panel() == null, "the panel after the close button is not none: " + menu.panel());
-            checkStorage(helper, player, menu, storage, false, " after the close button");
-            pressButton(player, menu, CompanionMenu.OPEN_ATTRIBUTES_BUTTON);
-            pressButton(player, menu, Tab.DEBUG.ordinal());
-            helper.assertTrue(menu.panel() == null, "the panel after the Debug tab's button is not none: " + menu.panel());
-            pressButton(player, menu, CompanionMenu.OPEN_ATTRIBUTES_BUTTON);
-            helper.assertTrue(menu.panel() == null, "the panel after the Attributes button on the Debug tab is not none: " + menu.panel());
+            for (Tab tab : List.of(Tab.INVENTORY, Tab.INFO, Tab.INVENTORY, Tab.DEBUG)) {
+                pressButton(player, menu, tab.ordinal());
+                boolean open = tab != Tab.INVENTORY;
+                String on = " on the " + tab + " tab";
+                helper.assertValueEqual(menu.equipmentOpen(), open, "the equipment open" + on);
+                for (int slot : List.of(CompanionMenu.ARMOR_START, CompanionMenu.WEAPONS_START)) {
+                    // Putting with a click: the item on the cursor, then on the empty slot.
+                    menu.setCarried(ItemStack.EMPTY);
+                    companion.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                    companion.inventory().setItem(CompanionInventory.PRIMARY_WEAPON, ItemStack.EMPTY);
+                    player.getInventory().clearContent();
+                    player.getInventory().setItem(9, new ItemStack(slot == CompanionMenu.ARMOR_START ? Items.IRON_HELMET : Items.IRON_SWORD));
+                    click(player, menu, CompanionMenu.PLAYER_START, ContainerInput.PICKUP);
+                    click(player, menu, slot, ContainerInput.PICKUP);
+                    boolean placed = menu.getSlot(slot).hasItem();
+                    helper.assertValueEqual(placed, open, "slot " + slot + " filled by a click" + on);
+                    // Taking with a click.
+                    menu.setCarried(ItemStack.EMPTY);
+                    menu.getSlot(slot).set(new ItemStack(slot == CompanionMenu.ARMOR_START ? Items.IRON_HELMET : Items.IRON_SWORD));
+                    click(player, menu, slot, ContainerInput.PICKUP);
+                    helper.assertValueEqual(menu.getSlot(slot).hasItem(), !open, "slot " + slot + " kept its item after a click" + on);
+                }
+            }
         } finally {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
@@ -275,11 +280,11 @@ public class CompanionInventoryServerGameTest {
         Companion companion = (Companion) helper.spawn(Companions.TYPE, 1, 2, 1);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         CompanionMenu plain = new CompanionMenu(1, player.getInventory(), companion, false);
-        helper.assertValueEqual(plain.tabs(), List.of(Tab.COMPANION), "the tabs without the stick");
+        helper.assertValueEqual(plain.tabs(), List.of(Tab.INFO, Tab.INVENTORY), "the tabs without the stick");
         helper.assertTrue(!plain.clickMenuButton(player, Tab.DEBUG.ordinal()), "the Debug tab opened without the stick");
-        helper.assertValueEqual(plain.tab(), Tab.COMPANION, "the tab after the Debug tab's button without the stick");
+        helper.assertValueEqual(plain.tab(), Tab.INFO, "the tab after the Debug tab's button without the stick");
         CompanionMenu debug = new CompanionMenu(2, player.getInventory(), companion, true);
-        helper.assertValueEqual(debug.tabs(), List.of(Tab.COMPANION, Tab.DEBUG), "the tabs with the stick");
+        helper.assertValueEqual(debug.tabs(), List.of(Tab.INFO, Tab.INVENTORY, Tab.DEBUG), "the tabs with the stick");
         helper.assertTrue(debug.clickMenuButton(player, Tab.DEBUG.ordinal()), "the Debug tab did not open with the stick");
         helper.assertValueEqual(debug.tab(), Tab.DEBUG, "the tab after the Debug tab's button with the stick");
         helper.succeed();
@@ -394,7 +399,7 @@ public class CompanionInventoryServerGameTest {
         helper.assertTrue(player.containerMenu instanceof CompanionMenu, "the menu did not open");
         CompanionMenu menu = (CompanionMenu) player.containerMenu;
         helper.assertTrue(menu.stillValid(player), "the menu is not valid next to a living companion");
-        pressButton(player, menu, CompanionMenu.OPEN_STORAGE_BUTTON);
+        pressButton(player, menu, Tab.INVENTORY.ordinal());
         click(player, menu, CompanionMenu.PLAYER_START, ContainerInput.QUICK_MOVE);
         helper.assertValueEqual(companion.inventory().countItem(Items.DIAMOND), 1, "diamonds moved by a valid click");
 

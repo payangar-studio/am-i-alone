@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -83,8 +84,14 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
             check(
                     context.computeOnClient(client -> screen(client).homeIconTint()) == 0xFF808080,
                     "the house is not dimmed without a home");
-            // With 200 health, the most the screen has room for, ten rows of hearts: the line's row
-            // stays above the player's inventory.
+            // With 20 health, the line fits the panel, which does not scroll.
+            context.waitTicks(2);
+            check(!context.computeOnClient(client -> screen(client).scrollable()), "the panel scrolls with 20 health");
+            check(
+                    context.computeOnClient(client -> screen(client).homeRowBottom()) <= CompanionScreen.panelBottom(),
+                    "the home line's row ends past the panel with 20 health");
+            // With 200 health, ten rows of hearts, the line is past the panel's end: the wheel over
+            // the panel scrolls it into view.
             server.runOnServer(s -> {
                 Companion owner = companion(s, companion);
                 owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
@@ -92,9 +99,22 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
             });
             context.waitFor(client -> ((LivingEntity) client.level.getEntity(companion)).getMaxHealth() == 200.0F);
             context.waitTicks(2);
+            check(context.computeOnClient(client -> screen(client).scrollable()), "the panel does not scroll with 200 health");
+            check(
+                    context.computeOnClient(client -> screen(client).homeRowBottom()) > CompanionScreen.panelBottom(),
+                    "the home line's row is in the panel before scrolling");
+            ScreenPosition centre = context.computeOnClient(client -> screen(client).panelCentre());
+            int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+            context.getInput().setCursorPos(centre.x() * scale, centre.y() * scale);
+            context.getInput().scroll(-20.0);
+            context.waitTicks(2);
+            int top = context.computeOnClient(client -> screen(client).homeRowTop());
             int bottom = context.computeOnClient(client -> screen(client).homeRowBottom());
-            check(bottom <= CompanionMenu.PLAYER_Y - 1, "the home line's row ends at " + bottom + ", over the inventory");
-            // The longest texts of the line fit before the button, in English and in French.
+            check(
+                    top >= CompanionScreen.panelTop() && bottom <= CompanionScreen.panelBottom(),
+                    "the home line's row, " + top + " to " + bottom + ", is not in the panel once scrolled to its end");
+            // The longest texts of the line fit before the button, beside the scroller, in English
+            // and in French.
             for (String text : List.of(
                     "9999 blocks", "No home", "The Nether", "Overworld", "9999 blocs", "Sans foyer", "Surface")) {
                 int width = context.computeOnClient(client -> client.font.width(text));

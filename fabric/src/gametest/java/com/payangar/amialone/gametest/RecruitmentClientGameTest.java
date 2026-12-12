@@ -3,7 +3,6 @@ package com.payangar.amialone.gametest;
 import com.payangar.amialone.client.companion.CompanionScreen;
 import com.payangar.amialone.client.companion.RecruitScreen;
 import com.payangar.amialone.companion.Companion;
-import com.payangar.amialone.companion.CompanionMenu.Panel;
 import com.payangar.amialone.companion.CompanionOwner;
 import com.payangar.amialone.companion.Companions;
 import com.payangar.amialone.companion.RecruitMenu;
@@ -21,9 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * A companion's recruitment seen from a client: its screen, then with its drawer out on the
- * attributes, each compared with a reference render of src/gametest/resources/templates/
- * (recruit_screen.png, recruit_screen_attributes.png), then with a price the companion's opinion lowered
+ * A companion's recruitment seen from a client: its screen, compared with a reference render of
+ * src/gametest/resources/templates/ (recruit_screen.png), then with a price the companion's opinion lowered
  * (recruit_screen_discount.png); then Recruit, after which the companion's screen opens and the client
  * knows its owner and predicts the right-clicks from it.
  */
@@ -51,19 +49,6 @@ public class RecruitmentClientGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> screen(client).recruitActive()), "Recruit is greyed with 30 emeralds");
             screenshot(context, compare, "recruit_screen");
 
-            context.runOnClient(client -> screen(client).pressHandle(Panel.ATTRIBUTES));
-            context.waitFor(client -> !screen(client).getMenu().attributeValues().isEmpty());
-            context.waitTicks(5);
-            screenshot(context, compare, "recruit_screen_attributes");
-            // On a screen too narrow for the panel and the drawer side by side, the drawer covers
-            // Recruit, which hides, so that a click on the attributes cannot recruit.
-            context.getInput().resizeWindow(640, 480);
-            context.waitTicks(2);
-            check(!context.computeOnClient(client -> screen(client).recruitShown()), "Recruit shows under the drawer");
-            context.getInput().resizeWindow(854, 480);
-            context.waitTicks(2);
-            check(context.computeOnClient(client -> screen(client).recruitShown()), "Recruit stays hidden beside the drawer");
-            context.runOnClient(client -> screen(client).pressHandle(Panel.ATTRIBUTES));
             context.runOnClient(client -> screen(client).onClose());
             context.waitFor(client -> !(client.gui.screen() instanceof RecruitScreen));
             waitForServerClose(context, world);

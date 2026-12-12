@@ -7,7 +7,6 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -105,9 +104,6 @@ public final class Companions {
                         .add(Attributes.ATTACK_SPEED));
         DynamicRegistries.registerSynced(CompanionSkin.REGISTRY, CompanionSkin.CODEC);
         DynamicRegistries.register(CompanionNames.REGISTRY, CompanionNames.CODEC);
-        DynamicRegistries.registerSynced(CompanionAttributeGroup.REGISTRY, CompanionAttributeGroup.CODEC);
-        DynamicRegistries.registerSynced(CompanionAttribute.REGISTRY, CompanionAttribute.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(CompanionAttributeValues.TYPE, CompanionAttributeValues.STREAM_CODEC);
     }
 
     private static LivingEntity create(EntityType<LivingEntity> type, Level level) {

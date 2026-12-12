@@ -11,7 +11,6 @@
       "com.payangar.amialone.gametest.CompanionEntityServerGameTest",
       "com.payangar.amialone.gametest.CompanionInventoryServerGameTest",
       "com.payangar.amialone.gametest.DebugStickServerGameTest",
-      "com.payangar.amialone.gametest.CompanionAttributesServerGameTest",
       "com.payangar.amialone.gametest.RecruitmentServerGameTest",
       "com.payangar.amialone.gametest.ReputationServerGameTest",
       "com.payangar.amialone.gametest.HomeServerGameTest",

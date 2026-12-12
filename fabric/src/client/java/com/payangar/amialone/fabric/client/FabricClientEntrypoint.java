@@ -6,9 +6,7 @@ import com.payangar.amialone.behaviour.HomeInfo;
 import com.payangar.amialone.client.ClientEntrypoint;
 import com.payangar.amialone.client.behaviour.BedTooltip;
 import com.payangar.amialone.client.behaviour.HomeGlow;
-import com.payangar.amialone.companion.CompanionAttributeValues;
 import com.payangar.amialone.companion.CompanionMenu;
-import com.payangar.amialone.companion.CompanionViewMenu;
 import com.payangar.amialone.vendor.network.FabricNetworkClient;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,12 +22,6 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     public void onInitializeClient() {
         FabricNetworkClient.register(CommonEntrypoint.NETWORK);
         ClientEntrypoint.init();
-        // The companion's attribute values, for the screen open on it.
-        ClientPlayNetworking.registerGlobalReceiver(CompanionAttributeValues.TYPE, (message, context) -> {
-            if (context.player().containerMenu instanceof CompanionViewMenu menu) {
-                menu.receive(message);
-            }
-        });
         // The companion's home, for its screen open on it; its bed shown in the world.
         ClientPlayNetworking.registerGlobalReceiver(HomeInfo.TYPE, (message, context) -> {
             if (context.player().containerMenu instanceof CompanionMenu menu) {
