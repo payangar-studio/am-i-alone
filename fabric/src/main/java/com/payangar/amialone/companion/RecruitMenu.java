@@ -31,6 +31,23 @@ public class RecruitMenu extends CompanionViewMenu {
     public static final int EQUIPMENT_SIZE = CompanionMenu.ARMOR.size() + 2;
 
     /**
+     * Where the screen draws, in pixels from its top left corner. The tabs stand above the panel,
+     * which starts {@code PANEL_Y} down. As in vanilla's containers, a box stands {@code PADDING}
+     * pixels from the border, on every side, and an item 1 pixel inside its box. The panel is as
+     * wide as the screen's right column needs, which ends {@code PADDING} from the right border.
+     */
+    public static final int PANEL_Y = 16;
+    public static final int PANEL_WIDTH = 224;
+    public static final int PADDING = 7;
+    public static final int ARMOR_X = PADDING + 1;
+    public static final int WEAPONS_X = 80;
+    public static final int COMPANION_Y = PANEL_Y + PADDING + 1;
+    /** The player's inventory, under the companion, centred in the panel. */
+    public static final int PLAYER_X = (PANEL_WIDTH - 9 * 18) / 2 + 1;
+    public static final int PLAYER_Y = PANEL_Y + 94;
+    public static final int HOTBAR_Y = PLAYER_Y + 58;
+
+    /**
      * What the server sends the client when it opens the screen: the companion's entity id, the
      * price to pay and its drawn price, and a copy of its armor and designated weapons, which a
      * client does not otherwise have.
@@ -79,7 +96,7 @@ public class RecruitMenu extends CompanionViewMenu {
         this.price = price;
         this.basePrice = basePrice;
         this.equipment = List.copyOf(equipment);
-        addPlayerInventory(playerInventory);
+        addPlayerInventory(playerInventory, PLAYER_X, PLAYER_Y, false);
     }
 
     /**

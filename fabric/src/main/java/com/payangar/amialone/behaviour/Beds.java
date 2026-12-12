@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Who owns a bed, and the messages that tell a client: a {@link BedOwnerRequest} from the client
- * whose crosshair is on a bed, a {@link BedOwnerInfo} in answer.
+ * whose crosshair is on a bed, a {@link BedOwnerInfo} in answer; a companion's home for its screen
+ * ({@link HomeInfo}), and the waypoint on it ({@link HomeWaypoints}).
  *
  * <p>No registry of beds: a bed's point of interest knows only that it is taken, and the owner is
  * whoever has the bed in its {@code HOME}, as vanilla's debug renderer of points of interest finds
@@ -47,6 +48,8 @@ public final class Beds {
     public static void register() {
         PayloadTypeRegistry.serverboundPlay().register(BedOwnerRequest.TYPE, BedOwnerRequest.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BedOwnerInfo.TYPE, BedOwnerInfo.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(HomeInfo.TYPE, HomeInfo.STREAM_CODEC);
+        HomeWaypoints.register();
         ServerPlayNetworking.registerGlobalReceiver(
                 BedOwnerRequest.TYPE,
                 (request, context) -> answer(context.player(), request.head()).ifPresent(context.responseSender()::sendPacket));
