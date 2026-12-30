@@ -21,9 +21,19 @@ theirs. It shows, read-only:
 - its view in 3D, its name with the icon of its group, its health and armor
   bars, as on the companion's screen;
 - not its storage;
-- the Recruit button, under the hearts, where the companion's screen shows
-  the content of its tab, which carries the price;
+- the Recruit button, which carries the price, at the bottom of the dark
+  panel: what the panel shows of the companion scrolls above it;
 - the player's inventory, below.
+
+Decision: it looks as the companion's Info tab, in the same window at the
+same size, without the tabs, "Recruitment" on the label above it: recruiting
+changes nothing but the content.
+
+Ruled out, on mockups or in game, for the button: under the panel, as wide as
+the panel or as the inventory (an empty space beside it, or out of line with
+what is above); under a shorter panel (no room for what the panel will show
+later); under the 3D view; under the player's inventory or hanging from the
+window (it belongs above the inventory).
 
 Decision: the price is a number of emeralds, drawn once when the companion
 is created, uniformly between 12 and 36, saved with it and never drawn again.
@@ -35,8 +45,8 @@ Decision: the player pays the drawn price lowered or raised by the
 companion's opinion of them and by Hero of the Village, as at a villager
 (`02-reputation.md`).
 
-Decision: Recruit is the mod's own button, in the screen's colours (the
-accent, as the screen's main action), not vanilla's: the label on the left,
+Decision: Recruit is a vanilla button, as the screen is in vanilla's style:
+the label on the left,
 the price on the right, drawn as a villager's offer draws it, an emerald with
 the count over its bottom right corner. A lowered or raised price shows the
 drawn price struck through in red and the price to pay beside it, as a
@@ -114,11 +124,9 @@ recruitment part of the companion's management screen, which it is not.
 
 Decision: the pieces both screens show are shared rather than copied: the
 3D view, the name heading, the health and armor bars: a base menu
-(`CompanionViewMenu`) holds the companion and the player's inventory, and
-the companion's screen uses the recruitment screen's 3D view and name
-heading. The recruitment screen keeps the scaffolding look of the kit, with
-its tab above the window, until it is redrawn with the textures (the user's
-decision, 2026-12-12).
+(`CompanionViewMenu`) holds the companion and the player's inventory, and a
+base screen (`CompanionViewScreen`) draws the window, its title's label, the
+3D view and the scrolling dark panel.
 
 Decision: the menu's slots are the player's inventory only; shift-click
 moves nothing. Its validity: the

@@ -30,6 +30,11 @@ many rows of hearts for instance, without a scrollbar (the user's choice:
 vanilla has no track for the creative scroller outside the creative
 texture). The content scrolls as a whole, the name included.
 
+Decision: the open tab's name is the screen's title, on a label above the
+window, centred, drawn as the window's own border and joined to it as
+vanilla's tabs are (`companion/title`). The window keeps one size on every
+tab: a title inside it would have made the Inventory tab taller.
+
 Decision: out of the window, at its top right corner where the player's
 inventory shows the effects, on every tab, "Show in world", the companion's
 home as a compass button (`../behaviour/04-home-on-screen.md`).
@@ -42,8 +47,9 @@ on the Info and Debug tabs only.
 
 Decision: the tabs are vanilla's creative tabs under the window
 (`container/creative_inventory/tab_bottom_*`), left to right: Info,
-Inventory, Debug. Each shows a 16 by 16 icon of the mod, tinted in the dark
-grey of vanilla's labels, and its name as a tooltip. The
+Inventory, Debug. Each shows a 16 by 16 icon of the mod in colour, as
+the creative tabs show items (a note with a portrait, an open chest after the
+"plenty" pottery pattern, a wrench), and its name as a tooltip. The
 screen remembers its tab for the session: it opens again on it.
 
 Decision: the companion's attributes are not shown (the user's decision,
@@ -174,6 +180,8 @@ Ruled out:
 | Drawing the HUD's own health and armor elements for the companion | Only possible as a workaround: swapping the camera entity at each frame, Fabric's internal classes, vanilla's private methods by reflection. Overflowing Bars and Colorful Hearts keep their blink and displayed health in one shared object, so the companion's bar and the player's own would disturb each other |
 | Mode buttons (Follow, Stay) | Replaced by a list: the modes will grow |
 | A drawer sliding out of the window's edge, with the storage and the attributes, under tabs above the window (the first version) | Replaced by the textured pages and the creative tabs, the user's choice once they drew the textures |
+| A title band inside the window, 11 pixels taller on every tab | The user preferred the label above, which leaves the window as it is |
+| Three rows of storage, to make room for a title | Takes 9 slots from the companion |
 | The storage as a second window beside the first | Two windows side by side; the tabs keep one window, and the player's inventory in place |
 | A panel of its attributes, filled by data | Dropped by the user: the screen shows no attributes |
 | A tall 3D view over the whole height, or the bars in the right column | Tried on mockups: the view out of proportion with the rest, the bars misaligned |
