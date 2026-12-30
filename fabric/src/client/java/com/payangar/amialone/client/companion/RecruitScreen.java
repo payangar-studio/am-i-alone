@@ -29,10 +29,10 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
             CompanionMenu.PRIMARY_WEAPON_ICON,
             InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD);
     private static final Identifier TEXTURE = texture("recruitment");
-    /** Recruit, between the companion and the player's inventory, as wide as the inventory's boxes. */
-    private static final int BUTTON_X = CompanionMenu.PLAYER_X - 1;
+    /** Recruit, under the dark panel, borders aligned with the panel's. */
+    private static final int BUTTON_X = 98;
     private static final int BUTTON_Y = 86;
-    private static final int BUTTON_WIDTH = 9 * 18;
+    private static final int BUTTON_WIDTH = 125;
 
     private @Nullable RecruitButton recruit;
     /** Whether Recruit was last made active; none before the first frame. */
