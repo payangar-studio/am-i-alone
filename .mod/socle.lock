@@ -31,8 +31,18 @@ sha256 = "ce8bcc71ac01d63dd0cb2500e3aa716ef73e8587a3cbacdcdbaf315b4136941a"
 kind = "file"
 
 [[files]]
+path = ".claude/skills/mod-texture/LICENSE-pixel-art.txt"
+sha256 = "da23528739db3f556a1c9d2253ddd4eaa15387dbd8b0a0c4d0e9db8852089ccf"
+kind = "file"
+
+[[files]]
 path = ".claude/skills/mod-texture/SKILL.md"
-sha256 = "7f6ae72602a22e41936bb476784c65c6bd8bb11855b7b5a3013430f996ebee37"
+sha256 = "bd7b75f4e20f639fbfe712ac5172896e0c166107e58769691114f2c507db3d64"
+kind = "file"
+
+[[files]]
+path = ".claude/skills/mod-texture/drafting.md"
+sha256 = "f8059fe69571dc218fc6f64f9bf2cc6373d5065956db96a5c6ccd50cea280cfe"
 kind = "file"
 
 [[files]]
@@ -57,7 +67,7 @@ kind = "file"
 
 [[files]]
 path = ".github/workflows/mod-publish.yml"
-sha256 = "50aa8d78a2101f0f8947f5f0406e8795ca1bdfa1d242b7fae6bae67e7389cd34"
+sha256 = "e20208b155a6446756a9c8f14af5269761193a887e04dd8e0e3214cdb00ddf7d"
 kind = "file"
 
 [[files]]
@@ -87,7 +97,7 @@ kind = "file"
 
 [[files]]
 path = "AGENTS.md"
-sha256 = "1fa9ae9c9d256d69319371d0887ecb00a70ca56e7b1bd680f272c16ed5d104d8"
+sha256 = "b5ca78dd4737477ef54c600168da6f058f1281af53a45abec8964934a66ec957"
 kind = "block"
 
 [[files]]
