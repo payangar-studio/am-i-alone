@@ -1,7 +1,6 @@
 package com.payangar.amialone.client.companion;
 
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
-import com.payangar.amialone.CommonEntrypoint;
 import com.payangar.amialone.behaviour.HomeInfo;
 import com.payangar.amialone.client.behaviour.HomeGlow;
 import com.payangar.amialone.companion.CompanionMenu;
@@ -20,7 +19,6 @@ import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -43,7 +41,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * A companion's screen, for its owner or an operator with the debug stick, drawn with the mod's
  * textures in vanilla's style, its tabs under it as the creative inventory's: Info, Inventory, and
- * Debug with the debug stick. The player's inventory is at the bottom on every tab.
+ * Debug with the debug stick, the open one's name above it. The player's inventory is at the bottom
+ * on every tab.
  *
  * <p>Info and Debug show the companion in 3D between its armor and its designated weapons, and, in
  * the dark panel at its right, its name and its armor and health bars, then, on Debug, its owner and
@@ -56,10 +55,7 @@ import org.jspecify.annotations.Nullable;
  * glow here ({@link HomeGlow}) and asks the server for the waypoint on it, with vanilla's menu
  * button packet.
  */
-public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
-    private static final String KEY = CompanionViewScreen.KEY;
-    private static final int WIDTH = 230;
-    private static final int HEIGHT = 170;
+public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
     private static final Identifier INFO_TEXTURE = texture("companion");
     private static final Identifier INVENTORY_TEXTURE = texture("companion_inventory");
 
@@ -71,25 +67,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     private static final Identifier[] TAB_SELECTED = tabSprites("selected");
     private static final Identifier[] TAB_UNSELECTED = tabSprites("unselected");
 
-    /** The companion's 3D view: the black box of the texture. */
-    private static final int VIEW_X0 = 26;
-    private static final int VIEW_Y0 = 8;
-    private static final int VIEW_X1 = 75;
-    private static final int VIEW_Y1 = 78;
-
-    /** The dark panel's inside, between its borders, where its content scrolls. */
-    private static final int PANEL_X0 = 100;
-    private static final int PANEL_Y0 = 9;
-    private static final int PANEL_X1 = 221;
-    private static final int PANEL_Y1 = 77;
-    /** Around the content, inside the panel. */
-    private static final int INSET = 3;
-    private static final int CONTENT_X = PANEL_X0 + INSET;
-    private static final int CONTENT_WIDTH = PANEL_X1 - INSET - CONTENT_X;
-    /** How far a notch of the wheel scrolls: a row of hearts. */
-    private static final int SCROLL_STEP = 10;
-    /** Under the name, the bars; under the hearts' last row, the Debug tab's lines. */
-    private static final int BARS_GAP = 12;
+    /** Under the hearts' last row, the Debug tab's lines. */
     private static final int LINES_GAP = 2;
 
     /** "Show in world", a vanilla icon button out of the window's top right corner, as the effects. */
@@ -99,19 +77,10 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     /** The tab left open when a companion's screen last closed, for the session. */
     private static @Nullable Tab remembered;
 
-    private final HealthBars bars = new HealthBars();
     private @Nullable ShowHomeButton show;
-    /** How far the panel's content is scrolled, in pixels. */
-    private int scroll;
-    /** The panel's content's height as last drawn: none before the first frame. */
-    private int contentHeight;
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, WIDTH, HEIGHT);
-    }
-
-    private static Identifier texture(String name) {
-        return Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, "textures/gui/container/" + name + ".png");
+        super(menu, inventory, title, HEIGHT);
     }
 
     private static Identifier[] tabSprites(String state) {
@@ -122,14 +91,22 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         return sprites;
     }
 
-    /**
-     * Centred with its tabs, which hang under the window; opens the tab left open last time, if
-     * this screen has it.
-     */
+    /** The open tab's name. */
+    @Override
+    protected Component label() {
+        return tabName(menu.tab());
+    }
+
+    /** Its tabs, which hang under the window. */
+    @Override
+    protected int heightUnderWindow() {
+        return TAB_HEIGHT - TAB_OVERLAP;
+    }
+
+    /** Opens the tab left open last time, if this screen has it. */
     @Override
     protected void init() {
         super.init();
-        topPos = (height - (imageHeight + TAB_HEIGHT - TAB_OVERLAP)) / 2;
         show = addRenderableWidget(new ShowHomeButton());
         show.place();
         if (remembered != null && menu.tabs().contains(remembered)) {
@@ -145,7 +122,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         remembered = tab;
         if (tab != menu.tab() && menu.clickMenuButton(minecraft.player, tab.ordinal())) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, tab.ordinal());
-            scroll = 0;
+            scrollTo(0);
         }
     }
 
@@ -170,16 +147,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         return super.mouseClicked(event, doubleClick);
     }
 
-    /** The wheel scrolls the panel's content when it outgrows the panel. */
-    @Override
-    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-        if (maxScroll() > 0 && overPanel(x, y)) {
-            scrollTo(scroll - (int) Math.round(scrollY * SCROLL_STEP));
-            return true;
-        }
-        return super.mouseScrolled(x, y, scrollX, scrollY);
-    }
-
     /** The tabs under the window and "Show in world" are part of the screen: a click there throws nothing. */
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
@@ -189,31 +156,9 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     }
 
     /** Whether this tab has the dark panel: Info and Debug. */
-    private boolean panelShown() {
+    @Override
+    protected boolean panelShown() {
         return menu.tab() != Tab.INVENTORY;
-    }
-
-    private boolean overPanel(double mouseX, double mouseY) {
-        return panelShown()
-                && within(mouseX, mouseY, leftPos + PANEL_X0, topPos + PANEL_Y0, PANEL_X1 - PANEL_X0, PANEL_Y1 - PANEL_Y0);
-    }
-
-    private static boolean within(double mouseX, double mouseY, int x, int y, int width, int height) {
-        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-    }
-
-    /** How far the content can scroll: none while it fits the panel. */
-    private int maxScroll() {
-        return Math.max(0, contentHeight + 2 * INSET - (PANEL_Y1 - PANEL_Y0));
-    }
-
-    private void scrollTo(int offset) {
-        scroll = Mth.clamp(offset, 0, maxScroll());
-    }
-
-    /** The health and armor bars, with their blink state. */
-    public HealthBars bars() {
-        return bars;
     }
 
     /**
@@ -231,26 +176,14 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
             }
         }
         Identifier texture = panelShown() ? INFO_TEXTURE : INVENTORY_TEXTURE;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+        extractWindow(graphics, texture);
         extractTab(graphics, tabs.indexOf(menu.tab()), true, mouseX, mouseY);
         if (show != null) {
             show.place();
         }
-        if (!panelShown()) {
-            return;
+        if (panelShown()) {
+            extractCompanion(graphics, mouseX, mouseY);
         }
-        CompanionViewScreen.extractCompanionFollowsMouse(
-                graphics,
-                leftPos + VIEW_X0,
-                topPos + VIEW_Y0,
-                leftPos + VIEW_X1,
-                topPos + VIEW_Y1,
-                30,
-                0.0625F,
-                mouseX,
-                mouseY,
-                menu.companion());
-        extractPanel(graphics);
     }
 
     /** A tab of {@link CompanionMenu#tabs} at {@code index}, its icon in its middle. */
@@ -272,33 +205,19 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
                 icon.height());
     }
 
-    /**
-     * The dark panel's content, cut to the panel and scrolled: the name as the heading, with the
-     * symbol of its group; its bars; on the Debug tab, its owner and its opinion.
-     */
-    private void extractPanel(GuiGraphicsExtractor graphics) {
-        scrollTo(scroll);
-        int x = leftPos + CONTENT_X;
-        int top = topPos + PANEL_Y0 + INSET - scroll;
-        graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + PANEL_Y1);
-        CompanionViewScreen.extractName(graphics, font, title, menu.companion(), x, top, CONTENT_WIDTH);
-        // What follows the hearts moves with their rows, which grow with the health and the absorption.
-        int bottom = bars.extract(graphics, menu.companion(), x, top + BARS_GAP, minecraft.gui.hud.getGuiTicks());
-        if (menu.tab() == Tab.DEBUG) {
-            int ownerY = bottom + LINES_GAP;
-            Draw.text(graphics, font, owner(), x, ownerY, CONTENT_WIDTH, Theme.TEXT);
-            Component opinion = Component.translatable(KEY + "debug.opinion", menu.opinion());
-            int opinionY = ownerY + font.lineHeight + 2;
-            Draw.text(graphics, font, opinion, x, opinionY, CONTENT_WIDTH, Theme.TEXT);
-            bottom = opinionY + font.lineHeight;
-        }
-        graphics.disableScissor();
-        contentHeight = bottom - top;
-    }
-
-    /** No labels: the textures leave no room for them, as the creative inventory. */
+    /** On the Debug tab, its owner and its opinion. */
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {}
+    protected int extractLines(GuiGraphicsExtractor graphics, int x, int y) {
+        if (menu.tab() != Tab.DEBUG) {
+            return y;
+        }
+        int ownerY = y + LINES_GAP;
+        Draw.text(graphics, font, owner(), x, ownerY, CONTENT_WIDTH, Theme.TEXT);
+        Component opinion = Component.translatable(KEY + "debug.opinion", menu.opinion());
+        int opinionY = ownerY + font.lineHeight + 2;
+        Draw.text(graphics, font, opinion, x, opinionY, CONTENT_WIDTH, Theme.TEXT);
+        return opinionY + font.lineHeight;
+    }
 
     /**
      * "Show in world"'s tooltip: "Home", where the bed is from the player (its distance in blocks,
@@ -346,26 +265,11 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         return homeTooltip().stream().map(Component::getString).toList();
     }
 
-    /** Whether the panel's content outgrows it, and scrolls, for the tests. */
-    public boolean scrollable() {
-        return maxScroll() > 0;
-    }
-
-    /** Whether the panel's content is scrolled to its end, for the tests. */
-    public boolean scrolledToEnd() {
-        return scroll == maxScroll();
-    }
-
     /** The middle of {@code tab}, on the screen, for the tests. */
     public ScreenPosition tabCentre(Tab tab) {
         int index = menu.tabs().indexOf(tab);
         return new ScreenPosition(
                 leftPos + index * TAB_PITCH + TAB_WIDTH / 2, topPos + imageHeight - TAB_OVERLAP + TAB_HEIGHT / 2);
-    }
-
-    /** The middle of the dark panel, on the screen, for the tests. */
-    public ScreenPosition panelCentre() {
-        return new ScreenPosition(leftPos + (PANEL_X0 + PANEL_X1) / 2, topPos + (PANEL_Y0 + PANEL_Y1) / 2);
     }
 
     /**

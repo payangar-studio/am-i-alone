@@ -19,7 +19,7 @@
   "container.am_i_alone.companion.tab.debug": "Debug",
   "container.am_i_alone.companion.tab.info": "Info",
   "container.am_i_alone.companion.tab.inventory": "Inventory",
-  "container.am_i_alone.companion.tab.recruitment": "Recruitment",
+  "container.am_i_alone.companion.recruitment": "Recruitment",
   "entity.am_i_alone.companion": "Companion",
   "hud.am_i_alone.bed.assigned": "Assigned bed",
   "item.am_i_alone.debug_stick": "Companion Debug Stick",

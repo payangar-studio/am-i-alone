@@ -3,146 +3,177 @@ package com.payangar.amialone.client.companion;
 import com.payangar.amialone.CommonEntrypoint;
 import com.payangar.amialone.companion.CompanionGroup;
 import com.payangar.amialone.companion.CompanionIdentity;
-import com.payangar.amialone.companion.RecruitMenu;
 import com.payangar.amialone.companion.CompanionViewMenu;
 import com.payangar.amialone.companion.Companions;
 import com.payangar.amialone.vendor.gui.Draw;
 import com.payangar.amialone.vendor.gui.Theme;
-import java.util.Comparator;
-import java.util.List;
-import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The recruitment screen's layout, which the companion's screen had before its textures: the
- * companion in 3D following the mouse, between the armor's and the designated weapons' places;
- * right of them its name, its armor and health bars and the screen's lines; the player's inventory
- * below; the tabs above. Scaffolding drawn with the kit's colours and a few sprites of the mod.
+ * What the screens that show a companion share, in the mod's textures: the window, its title on a
+ * label above it, which takes no room in the window, the companion in 3D following the mouse, and the dark panel with its name and its armor and health bars.
  *
- * <p>Its static parts are shared with {@link CompanionScreen}: the 3D view and the name.
+ * <p>The panel's content scrolls with the wheel, without a scrollbar, when it outgrows the panel.
  */
 public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends AbstractContainerScreen<M> {
     protected static final String KEY = "container.am_i_alone.companion.";
-    private static final int PANEL_Y = RecruitMenu.PANEL_Y;
-    protected static final int PADDING = RecruitMenu.PADDING;
-    private static final int WIDTH = RecruitMenu.PANEL_WIDTH;
-    /** Down to the hotbar's boxes, then the padding and the border. */
-    private static final int HEIGHT = RecruitMenu.HOTBAR_Y - 1 + 18 + PADDING;
-    /** The tabs stand above the panel, as folder tabs; the chosen one opens into it. */
-    private static final int TABS_X = 6;
-    private static final int TAB_HEIGHT = PANEL_Y;
-    private static final int TAB_MARGIN = 8;
-    /**
-     * The unselected tabs form a stack behind the panel, and behind the selected one: each runs
-     * this far under what is in front of it, past its border and bevel, so that its covered edge is
-     * hidden, as a folder tab behind a page.
-     */
-    private static final int TUCK = 3;
-    /** The unselected tabs' border and bevel light, dimmer than the selected one's. */
-    private static final int BEHIND_BORDER = Theme.BORDER_DISABLED;
-    private static final int BEHIND_BEVEL_LIGHT = 0x12FFFFFF;
-    /** The box of the companion's 3D view, between the armor and the weapons. */
-    private static final int VIEW_X = 26;
-    private static final int VIEW_Y = RecruitMenu.COMPANION_Y - 1;
-    private static final int VIEW_WIDTH = 52;
-    private static final int VIEW_HEIGHT = 72;
-    /**
-     * The column right of the weapons, a padding away from their boxes: its name, its bars, the
-     * tab's lines. Its width, which sizes the panel's, holds a long name with its symbol, "Rowena
-     * Brightwater" (98 pixels, then 4 and up to 8): 113, odd so that the player's inventory is
-     * centred to the pixel. A longer name ends with an ellipsis.
-     */
-    protected static final int INFO_X = RecruitMenu.WEAPONS_X - 1 + 18 + PADDING;
-    protected static final int INFO_WIDTH = WIDTH - PADDING - INFO_X;
-    private static final int NAME_Y = PANEL_Y + 8;
-    private static final int BARS_Y = NAME_Y + 12;
-    /** Between the hearts' last row and the screen's lines: with one row, 24 under the bars' top. */
-    protected static final int OWNER_GAP = 5;
+    private static final int WIDTH = 230;
+    protected static final int HEIGHT = 170;
+
+    /** The title's label, centred above the window and open into it, over its top border. */
+    private static final Identifier TITLE = sprite("title");
+    private static final int TITLE_HEIGHT = 17;
+    private static final int TITLE_OVERLAP = 3;
+    private static final int TITLE_MARGIN = 10;
+    private static final int TITLE_TEXT_Y = 5;
+    /** The colour of vanilla's labels. */
+    private static final int TITLE_COLOUR = 0xFF404040;
+
+    /** The companion's 3D view: the black box of the texture. */
+    private static final int VIEW_X0 = 26;
+    private static final int VIEW_Y0 = 8;
+    private static final int VIEW_X1 = 75;
+    private static final int VIEW_Y1 = 78;
+
+    /** The dark panel's inside, between its borders. */
+    private static final int PANEL_X0 = 100;
+    private static final int PANEL_Y0 = 9;
+    private static final int PANEL_X1 = 221;
+    private static final int PANEL_Y1 = 77;
+    /** Around the content, inside the panel. */
+    private static final int INSET = 3;
+    private static final int CONTENT_X = PANEL_X0 + INSET;
+    protected static final int CONTENT_WIDTH = PANEL_X1 - INSET - CONTENT_X;
+    /** How far a notch of the wheel scrolls: a row of hearts. */
+    private static final int SCROLL_STEP = 10;
+    /** Under the name, the bars. */
+    private static final int BARS_GAP = 12;
+
     private static final Identifier FEMALE = sprite("female");
     private static final Identifier MALE = sprite("male");
     private final HealthBars bars = new HealthBars();
+    /** How far the panel's content is scrolled, in pixels. */
+    private int scroll;
+    /** The panel's content's height as last drawn: none before the first frame. */
+    private int contentHeight;
 
-    protected CompanionViewScreen(M menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, WIDTH, HEIGHT);
-        inventoryLabelX = RecruitMenu.PLAYER_X;
-        inventoryLabelY = RecruitMenu.PLAYER_Y - 12;
+    protected CompanionViewScreen(M menu, Inventory inventory, Component title, int height) {
+        super(menu, inventory, title, WIDTH, height);
     }
 
     static Identifier sprite(String name) {
         return Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, "companion/" + name);
     }
 
-    /** The titles of its tabs, in their order. */
-    protected abstract List<Component> tabTitles();
+    static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, "textures/gui/container/" + name + ".png");
+    }
 
-    /** The index of the open tab among {@link #tabTitles}. */
-    protected abstract int selectedTab();
+    /** The title on the label above the window. */
+    protected abstract Component label();
 
-    /** A click on the tab at {@code index} among {@link #tabTitles}. */
-    protected void tabClicked(int index) {}
+    /** How far the screen goes under the window: nothing by default. */
+    protected int heightUnderWindow() {
+        return 0;
+    }
+
+    /** Whether the dark panel is shown. */
+    protected boolean panelShown() {
+        return true;
+    }
 
     /**
-     * Draws the screen's lines in the column, from {@code y} under the hearts, {@code x} its left
-     * edge and {@link #INFO_WIDTH} wide.
+     * Draws what follows the hearts in the panel, from {@code y} under their last row; none by
+     * default.
+     *
+     * @return the y just under it
      */
-    protected abstract void extractLines(GuiGraphicsExtractor graphics, int x, int y);
-
-    /** What a screen draws of the companion's equipment besides its slots: nothing by default. */
-    protected void extractEquipment(GuiGraphicsExtractor graphics) {}
-
-    private int tabWidth(Component title) {
-        return font.width(title) + 2 * TAB_MARGIN;
+    protected int extractLines(GuiGraphicsExtractor graphics, int x, int y) {
+        return y;
     }
 
-    /** The index of the tab under the mouse; -1 for none. */
-    private int tabAt(double mouseX, double mouseY) {
-        if (mouseY < topPos || mouseY >= topPos + TAB_HEIGHT) {
-            return -1;
-        }
-        int x = leftPos + TABS_X;
-        List<Component> titles = tabTitles();
-        for (int i = 0; i < titles.size(); i++) {
-            int width = tabWidth(titles.get(i));
-            if (mouseX >= x && mouseX < x + width) {
-                return i;
-            }
-            x += width - 1;
-        }
-        return -1;
-    }
-
+    /** Centred with the label above the window and what is under it. */
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int tab = tabAt(event.x(), event.y());
-        if (tab >= 0) {
-            tabClicked(tab);
-            return true;
-        }
-        return super.mouseClicked(event, doubleClick);
+    protected void init() {
+        super.init();
+        int above = TITLE_HEIGHT - TITLE_OVERLAP;
+        topPos = (height - (above + imageHeight + heightUnderWindow())) / 2 + above;
     }
 
-    /** The tabs' row beside the tabs is not part of the screen: a click there throws, as outside it. */
+    private int titleWidth() {
+        return font.width(label()) + 2 * TITLE_MARGIN;
+    }
+
+    private int titleX() {
+        return leftPos + (imageWidth - titleWidth()) / 2;
+    }
+
+    /** The label is part of the screen: a click there throws nothing. */
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        boolean besideTabs = mouseY < top + TAB_HEIGHT && tabAt(mouseX, mouseY) < 0;
-        return super.hasClickedOutside(mouseX, mouseY, left, top) || besideTabs;
+        int titleY = topPos + TITLE_OVERLAP - TITLE_HEIGHT;
+        return super.hasClickedOutside(mouseX, mouseY, left, top)
+                && !within(mouseX, mouseY, titleX(), titleY, titleWidth(), TITLE_HEIGHT);
+    }
+
+    /** The wheel scrolls the panel's content when it outgrows the panel. */
+    @Override
+    public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        if (maxScroll() > 0 && overPanel(x, y)) {
+            scrollTo(scroll - (int) Math.round(scrollY * SCROLL_STEP));
+            return true;
+        }
+        return super.mouseScrolled(x, y, scrollX, scrollY);
+    }
+
+    private boolean overPanel(double mouseX, double mouseY) {
+        return panelShown()
+                && within(mouseX, mouseY, leftPos + PANEL_X0, topPos + PANEL_Y0, PANEL_X1 - PANEL_X0, PANEL_Y1 - PANEL_Y0);
+    }
+
+    protected static boolean within(double mouseX, double mouseY, int x, int y, int width, int height) {
+        return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+    }
+
+    /** How far the content can scroll: none while it fits the panel. */
+    private int maxScroll() {
+        return Math.max(0, contentHeight + 2 * INSET - (PANEL_Y1 - PANEL_Y0));
+    }
+
+    protected void scrollTo(int offset) {
+        scroll = Mth.clamp(offset, 0, maxScroll());
+    }
+
+    /** Whether the panel's content outgrows it, and scrolls, for the tests. */
+    public boolean scrollable() {
+        return maxScroll() > 0;
+    }
+
+    /** Whether the panel's content is scrolled to its end, for the tests. */
+    public boolean scrolledToEnd() {
+        return scroll == maxScroll();
+    }
+
+    /** The middle of the dark panel, on the screen, for the tests. */
+    public ScreenPosition panelCentre() {
+        return new ScreenPosition(leftPos + (PANEL_X0 + PANEL_X1) / 2, topPos + (PANEL_Y0 + PANEL_Y1) / 2);
     }
 
     /** The health and armor bars, with their blink state. */
@@ -150,40 +181,56 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
         return bars;
     }
 
-    @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractBackground(graphics, mouseX, mouseY, a);
-        extractTabs(graphics, mouseX, mouseY, false);
-        Draw.box(graphics, leftPos, topPos + PANEL_Y, imageWidth, imageHeight - PANEL_Y, Theme.SURFACE, Theme.BORDER);
-        extractTabs(graphics, mouseX, mouseY, true);
-        for (Slot slot : menu.slots) {
-            if (slot.isActive()) {
-                sunken(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18);
-            }
-        }
-        int viewX = leftPos + VIEW_X;
-        int viewY = topPos + VIEW_Y;
-        sunken(graphics, viewX, viewY, VIEW_WIDTH, VIEW_HEIGHT);
+    /** The window in {@code texture}, and its title's label over its top border. */
+    protected void extractWindow(GuiGraphicsExtractor graphics, Identifier texture) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
+        int y = topPos + TITLE_OVERLAP - TITLE_HEIGHT;
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, TITLE, titleX(), y, titleWidth(), TITLE_HEIGHT);
+        graphics.text(font, label(), titleX() + TITLE_MARGIN, y + TITLE_TEXT_Y, TITLE_COLOUR, false);
+    }
+
+    /** The companion in 3D and the dark panel's content. */
+    protected void extractCompanion(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         extractCompanionFollowsMouse(
                 graphics,
-                viewX + 1,
-                viewY + 1,
-                viewX + VIEW_WIDTH - 1,
-                viewY + VIEW_HEIGHT - 1,
+                leftPos + VIEW_X0,
+                topPos + VIEW_Y0,
+                leftPos + VIEW_X1,
+                topPos + VIEW_Y1,
                 30,
                 0.0625F,
                 mouseX,
                 mouseY,
                 menu.companion());
-        extractEquipment(graphics);
-        extractInfo(graphics);
+        extractPanel(graphics);
     }
+
+    /**
+     * The dark panel's content, cut and scrolled: the name as the heading, with the symbol of its
+     * group; its bars; the screen's lines.
+     */
+    private void extractPanel(GuiGraphicsExtractor graphics) {
+        scrollTo(scroll);
+        int x = leftPos + CONTENT_X;
+        int top = topPos + PANEL_Y0 + INSET - scroll;
+        graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + PANEL_Y1);
+        extractName(graphics, font, title, menu.companion(), x, top, CONTENT_WIDTH);
+        // What follows the hearts moves with their rows, which grow with the health and the absorption.
+        int bottom = bars.extract(graphics, menu.companion(), x, top + BARS_GAP, minecraft.gui.hud.getGuiTicks());
+        bottom = extractLines(graphics, x, bottom);
+        graphics.disableScissor();
+        contentHeight = bottom - top;
+    }
+
+    /** No labels: the textures leave no room for them, as the creative inventory. */
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {}
 
     /**
      * Vanilla's {@code InventoryScreen.extractEntityInInventoryFollowsMouse}, without the name tag:
      * a player always shows their name, and the view would cut it. Vanilla's has no option for it.
      */
-    static void extractCompanionFollowsMouse(
+    private static void extractCompanionFollowsMouse(
             GuiGraphicsExtractor graphics,
             int x0,
             int y0,
@@ -218,111 +265,10 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     }
 
     /**
-     * The tabs above the panel, side by side, neighbours meeting on a border: the others, drawn
-     * before the panel from the back ({@link #fromTheBack}), darker and dimmer, behind it and each
-     * other; the chosen one, drawn after, a box in the panel's colour, open at the bottom, so it
-     * joins the panel.
-     */
-    private void extractTabs(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean chosen) {
-        List<Component> tabs = tabTitles();
-        int anchor = selectedTab();
-        int[] xs = new int[tabs.size()];
-        int x = leftPos + TABS_X;
-        for (int i = 0; i < tabs.size(); i++) {
-            xs[i] = x;
-            x += tabWidth(tabs.get(i)) - 1;
-        }
-        if (chosen) {
-            extractTab(graphics, tabs.get(anchor), xs[anchor], 0, false);
-            return;
-        }
-        int hovered = tabAt(mouseX, mouseY);
-        for (int i : fromTheBack(tabs.size(), anchor)) {
-            extractTab(graphics, tabs.get(i), xs[i], i - anchor, i == hovered);
-        }
-    }
-
-    /**
-     * A tab, {@code fromChosen} places after the chosen one (before it when negative); the chosen
-     * one at 0.
-     */
-    private void extractTab(GuiGraphicsExtractor graphics, Component title, int x, int fromChosen, boolean hovered) {
-        int width = tabWidth(title);
-        boolean chosen = fromChosen == 0;
-        if (chosen) {
-            Draw.box(graphics, x, topPos, width, TAB_HEIGHT + 1, Theme.SURFACE, Theme.BORDER);
-            Draw.fill(graphics, x + 1, topPos + TAB_HEIGHT, width - 2, 1, Theme.SURFACE);
-        } else {
-            // Under the panel, and under its neighbour nearer the chosen tab, which are drawn over it.
-            int left = fromChosen > 0 ? TUCK : 0;
-            int right = fromChosen < 0 ? TUCK : 0;
-            int face = hovered ? Theme.ROW_HOVER : Theme.BAND;
-            behind(graphics, x - left, topPos + 2, width + left + right, TAB_HEIGHT - 2 + TUCK, face);
-        }
-        int colour = chosen ? Theme.HEADING : Theme.TEXT_DIM;
-        int textY = topPos + (chosen ? 0 : 2) + (TAB_HEIGHT - (chosen ? 0 : 2) - font.lineHeight) / 2 + 1;
-        Draw.text(graphics, font, title, x + TAB_MARGIN, textY, colour);
-    }
-
-    /**
-     * The order to draw a row of {@code count} tabs in, from the back, without the one at {@code
-     * anchor}, the selected one: the farthest from it first, so that of two neighbours the one
-     * nearer the anchor covers the other's edge.
-     */
-    private static List<Integer> fromTheBack(int count, int anchor) {
-        return IntStream.range(0, count)
-                .filter(i -> i != anchor)
-                .boxed()
-                .sorted(Comparator.comparingInt((Integer i) -> Math.abs(i - anchor)).reversed())
-                .toList();
-    }
-
-    /**
-     * An unselected tab: the kit's raised box, darker and dimmer than the selected one's, for a place
-     * behind it.
-     */
-    private static void behind(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int face) {
-        Draw.fill(graphics, x, y, width, height, face);
-        Draw.bevel(graphics, x + 1, y + 1, width - 2, height - 2, BEHIND_BEVEL_LIGHT, Theme.BEVEL_DARK);
-        Draw.outline(graphics, x, y, width, height, BEHIND_BORDER);
-    }
-
-    protected static void sunken(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
-        Draw.fill(graphics, x, y, width, height, Theme.BACKGROUND);
-        Draw.bevel(graphics, x, y, width, height, Theme.BEVEL_DARK, Theme.BEVEL_LIGHT);
-    }
-
-    /** The kit's highlight under the hovered slot's item, instead of vanilla's sprite. */
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        if (slot == hoveredSlot) {
-            Draw.fill(graphics, slot.x, slot.y, 16, 16, Theme.SURFACE_HOVER);
-        }
-        super.extractSlot(graphics, slot, mouseX, mouseY);
-    }
-
-    @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        Draw.text(graphics, font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, Theme.TEXT_DIM);
-    }
-
-    /**
-     * The column right of the weapons: its name as the heading, with the symbol of its group; its
-     * bars; the screen's lines.
-     */
-    private void extractInfo(GuiGraphicsExtractor graphics) {
-        int x = leftPos + INFO_X;
-        extractName(graphics, font, title, menu.companion(), x, topPos + NAME_Y, INFO_WIDTH);
-        // The lines follow the hearts, whose rows grow with the health and the absorption.
-        int linesY = bars.extract(graphics, menu.companion(), x, topPos + BARS_Y, minecraft.gui.hud.getGuiTicks()) + OWNER_GAP;
-        extractLines(graphics, x, linesY);
-    }
-
-    /**
      * A companion's name as a heading, cut to {@code width} with an ellipsis, followed by the symbol
      * of its group.
      */
-    static void extractName(
+    private static void extractName(
             GuiGraphicsExtractor graphics, Font font, Component name, LivingEntity companion, int x, int y, int width) {
         Identifier symbol = symbol(companion);
         int symbolWidth = symbol == FEMALE ? 5 : 8;
