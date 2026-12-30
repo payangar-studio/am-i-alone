@@ -118,8 +118,8 @@ a plain compass. The server never sees that stack.
 
 Decision: while the screen is open, the server sends the companion's home: its
 position, its dimension and the bed's block, again when it changes; or that it
-has none. As the attributes do (`../companion/08-screen.md`): `HOME` lives in
-the companion's Brain on the server (`01-home.md`).
+has none. The client cannot read it by itself: `HOME` lives in the companion's
+Brain on the server (`01-home.md`).
 
 Decision: the client decides the rest from what it has: the distance from its
 player, and whether the bed's chunk is loaded in its own level, which is

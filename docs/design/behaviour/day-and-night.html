@@ -131,7 +131,7 @@
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>At all times, it opens and closes doors on its way and swims to stay afloat, as a villager.</div>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>It walks at a villager's speed, a little faster than a zombie. Its attributes panel shows that speed as 100%, its usual speed, in the default colour (<a href="../companion/screen.html">The companion's screen</a>).</div>
+<div class="stmt is-decision"><span class="tag decision">Decision</span>It walks at a villager's speed, a little faster than a zombie.</div>
 
 <div class="stmt is-decision"><span class="tag decision">Decision</span>While a player has its screen or its recruitment screen open, it stops where it is and looks at that player. It walks on once every such screen is closed. Without it, a strolling companion walks out of reach and the screen closes (found on the prototype).</div>
 
@@ -267,7 +267,6 @@
 
 <div class="stmt is-fact"><span class="tag fact">Fact</span>A living entity's default is 0.7, which made the prototype walk about three times as fast as a zombie (0.23).</div>
 
-<div class="stmt is-decision"><span class="tag decision">Decision</span>The attributes panel reads the movement speed against 0.5, the companion's own default, both for its percentage and for its colour (<a href="../companion/screen.html">The companion's screen</a>).</div>
 
 <h3>Stopping for an open screen</h3>
 <div class="stmt is-fact"><span class="tag fact">Fact</span>Vanilla keeps a trading villager by its customer with <code>LookAndFollowTradingPlayerSink</code>: while a player trades with it within 4 blocks, it sets its walk target at the player and looks at them (<code>LookAndFollowTradingPlayerSink.java:20-52</code>). It is typed <code>Villager</code>.</div>

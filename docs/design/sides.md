@@ -31,6 +31,7 @@ What crosses from the server to the client:
 | Effects (`ClientboundUpdateMobEffectPacket`, `ClientboundRemoveMobEffectPacket`) | When it comes into view, and when one is added, updated or removed | The heart types of its health bar | `companion/08-screen.md` |
 | Absorption (synced attachment) | When it comes into view, and on every change | The absorption hearts | `companion/08-screen.md` |
 | Its screen's menu (opening with the entity id and the debug flag, then vanilla's slot sync) | When a player opens its screen, then on every change | The screen, its slots | `companion/08-screen.md` |
+| Its home (a message of the mod): the bed's position, dimension and block, or none | While its screen is open: at opening, then when it changes | The home button | `behaviour/04-home-on-screen.md` |
 | `BedOwnerInfo` (a message of the mod): a bed's head, and its owner if found, a companion or a villager | In answer to `BedOwnerRequest`, at most every few ticks per player | The bed tooltip | `behaviour/03-bed-tooltip.md` |
 
 What goes from the client to the server:
