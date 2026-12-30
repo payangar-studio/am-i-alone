@@ -10,6 +10,7 @@ import com.payangar.amialone.companion.CompanionOwner;
 import com.payangar.amialone.companion.Companions;
 import com.payangar.amialone.vendor.gui.Draw;
 import com.payangar.amialone.vendor.gui.Theme;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -27,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
@@ -44,15 +46,15 @@ import org.jspecify.annotations.Nullable;
  * Debug with the debug stick. The player's inventory is at the bottom on every tab.
  *
  * <p>Info and Debug show the companion in 3D between its armor and its designated weapons, and, in
- * the dark panel at its right, its name, its armor and health bars, then its home (Info) or its
- * owner and its opinion of the player (Debug). The panel scrolls, with the wheel or vanilla's
- * scroller, when its content outgrows it. Inventory shows its storage in their place.
+ * the dark panel at its right, its name and its armor and health bars, then, on Debug, its owner and
+ * its opinion of the player. The panel scrolls with the wheel, without a scrollbar, when its content
+ * outgrows it. Inventory shows its storage in their place.
  *
- * <p>The home line shows a house and its bed's distance, or the dimension it is in, or, the house
- * dimmed, "No home", and its coordinates in a tooltip; "Show in world" ends the line, a compass
- * pointing at the bed, active while the bed's chunk is loaded on this client. It closes the screen,
- * makes the bed glow here ({@link HomeGlow}) and asks the server for the waypoint on it, with
- * vanilla's menu button packet.
+ * <p>Out of the window, at its top right where the player's inventory shows the effects, "Show in
+ * world": a compass pointing at the bed, whose tooltip says where the home is, or that there is
+ * none. Active while the bed's chunk is loaded on this client, it closes the screen, makes the bed
+ * glow here ({@link HomeGlow}) and asks the server for the waypoint on it, with vanilla's menu
+ * button packet.
  */
 public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     private static final String KEY = CompanionViewScreen.KEY;
@@ -85,30 +87,16 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     /** Around the content, inside the panel. */
     private static final int INSET = 3;
     private static final int CONTENT_X = PANEL_X0 + INSET;
-    /** Vanilla's creative scroller, on the panel's right edge, while the content outgrows it. */
-    private static final Identifier SCROLLER = Identifier.withDefaultNamespace("container/creative_inventory/scroller");
-    private static final int SCROLLER_WIDTH = 12;
-    private static final int SCROLLER_HEIGHT = 15;
-    private static final int SCROLLER_X = PANEL_X1 - 1 - SCROLLER_WIDTH;
-    private static final int SCROLLER_TRACK_Y0 = PANEL_Y0 + 1;
-    private static final int SCROLLER_TRACK_Y1 = PANEL_Y1 - 1;
+    private static final int CONTENT_WIDTH = PANEL_X1 - INSET - CONTENT_X;
     /** How far a notch of the wheel scrolls: a row of hearts. */
     private static final int SCROLL_STEP = 10;
-
-    /** Under the name, the bars; under the hearts' last row, the tab's lines. */
+    /** Under the name, the bars; under the hearts' last row, the Debug tab's lines. */
     private static final int BARS_GAP = 12;
-    private static final int LINES_GAP = 1;
-    /** The size of a vanilla icon button, as the accessibility and language buttons. */
+    private static final int LINES_GAP = 2;
+
+    /** "Show in world", a vanilla icon button out of the window's top right corner, as the effects. */
     private static final int SHOW_SIZE = 20;
-    /**
-     * The home line's icon: a house in its own colours, as large as an item's icon. The line is a
-     * row as high as "Show in world", the house and the text centred in it.
-     */
-    private static final Identifier HOUSE = CompanionViewScreen.sprite("home");
-    private static final int HOUSE_SIZE = 16;
-    private static final int ICON_GAP = 3;
-    /** The house without a home: dimmed. */
-    private static final int NO_HOME_TINT = 0xFF808080;
+    private static final int SHOW_GAP = 2;
 
     /** The tab left open when a companion's screen last closed, for the session. */
     private static @Nullable Tab remembered;
@@ -119,10 +107,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     private int scroll;
     /** The panel's content's height as last drawn: none before the first frame. */
     private int contentHeight;
-    /** Whether the scroller is being dragged. */
-    private boolean scrolling;
-    /** Where the home line's row was last drawn, from the window's top, scrolled. */
-    private int homeRowY;
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, WIDTH, HEIGHT);
@@ -148,7 +132,8 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     protected void init() {
         super.init();
         topPos = (height - (imageHeight + TAB_HEIGHT - TAB_OVERLAP)) / 2;
-        show = addWidget(new ShowHomeButton());
+        show = addRenderableWidget(new ShowHomeButton());
+        show.place();
         if (remembered != null && menu.tabs().contains(remembered)) {
             selectTab(remembered);
         }
@@ -184,27 +169,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
             selectTab(menu.tabs().get(tab));
             return true;
         }
-        if (overScroller(event.x(), event.y())) {
-            scrolling = true;
-            dragScroller(event.y());
-            return true;
-        }
         return super.mouseClicked(event, doubleClick);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (scrolling) {
-            dragScroller(event.y());
-            return true;
-        }
-        return super.mouseDragged(event, dx, dy);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        scrolling = false;
-        return super.mouseReleased(event);
     }
 
     /** The wheel scrolls the panel's content when it outgrows the panel. */
@@ -217,10 +182,12 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         return super.mouseScrolled(x, y, scrollX, scrollY);
     }
 
-    /** The tabs under the window are part of the screen: a click there throws nothing. */
+    /** The tabs under the window and "Show in world" are part of the screen: a click there throws nothing. */
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top) {
-        return super.hasClickedOutside(mouseX, mouseY, left, top) && tabAt(mouseX, mouseY) < 0;
+        return super.hasClickedOutside(mouseX, mouseY, left, top)
+                && tabAt(mouseX, mouseY) < 0
+                && (show == null || !show.isMouseOver(mouseX, mouseY));
     }
 
     /** Whether this tab has the dark panel: Info and Debug. */
@@ -231,10 +198,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     private boolean overPanel(double mouseX, double mouseY) {
         return panelShown()
                 && within(mouseX, mouseY, leftPos + PANEL_X0, topPos + PANEL_Y0, PANEL_X1 - PANEL_X0, PANEL_Y1 - PANEL_Y0);
-    }
-
-    private boolean overScroller(double mouseX, double mouseY) {
-        return overPanel(mouseX, mouseY) && maxScroll() > 0 && mouseX >= leftPos + SCROLLER_X;
     }
 
     private static boolean within(double mouseX, double mouseY, int x, int y, int width, int height) {
@@ -248,19 +211,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
 
     private void scrollTo(int offset) {
         scroll = Mth.clamp(offset, 0, maxScroll());
-    }
-
-    /** Puts the scroller's middle under the mouse, as vanilla's creative scroller. */
-    private void dragScroller(double mouseY) {
-        float track = SCROLLER_TRACK_Y1 - SCROLLER_TRACK_Y0 - SCROLLER_HEIGHT;
-        float ratio = (float) (mouseY - topPos - SCROLLER_TRACK_Y0 - SCROLLER_HEIGHT / 2.0F) / track;
-        scrollTo(Math.round(Mth.clamp(ratio, 0.0F, 1.0F) * maxScroll()));
-    }
-
-    /** The panel's content's width: narrower beside the scroller. */
-    private int contentWidth() {
-        int right = maxScroll() > 0 ? SCROLLER_X - 2 : PANEL_X1 - INSET;
-        return right - CONTENT_X;
     }
 
     /** The health and armor bars, with their blink state. */
@@ -286,7 +236,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         graphics.blit(RenderPipelines.GUI_TEXTURED, texture, leftPos, topPos, 0.0F, 0.0F, imageWidth, imageHeight, 256, 256);
         extractTab(graphics, tabs.indexOf(menu.tab()), true, mouseX, mouseY);
         if (show != null) {
-            show.visible = menu.tab() == Tab.INFO;
+            show.place();
         }
         if (!panelShown()) {
             return;
@@ -302,7 +252,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
                 mouseX,
                 mouseY,
                 menu.companion());
-        extractPanel(graphics, mouseX, mouseY, a);
+        extractPanel(graphics);
     }
 
     /** A tab of {@link CompanionMenu#tabs} at {@code index}, its icon in its middle. */
@@ -327,73 +277,52 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
 
     /**
      * The dark panel's content, cut to the panel and scrolled: the name as the heading, with the
-     * symbol of its group; its bars; the tab's lines. Then the scroller, while it outgrows the panel.
+     * symbol of its group; its bars; on the Debug tab, its owner and its opinion.
      */
-    private void extractPanel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+    private void extractPanel(GuiGraphicsExtractor graphics) {
         scrollTo(scroll);
-        int width = contentWidth();
         int x = leftPos + CONTENT_X;
         int top = topPos + PANEL_Y0 + INSET - scroll;
         graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + PANEL_Y1);
-        CompanionViewScreen.extractName(graphics, font, title, menu.companion(), x, top, width);
-        // The lines follow the hearts, whose rows grow with the health and the absorption.
-        int linesY = bars.extract(graphics, menu.companion(), x, top + BARS_GAP, minecraft.gui.hud.getGuiTicks()) + LINES_GAP;
-        int bottom;
+        CompanionViewScreen.extractName(graphics, font, title, menu.companion(), x, top, CONTENT_WIDTH);
+        // What follows the hearts moves with their rows, which grow with the health and the absorption.
+        int bottom = bars.extract(graphics, menu.companion(), x, top + BARS_GAP, minecraft.gui.hud.getGuiTicks());
         if (menu.tab() == Tab.DEBUG) {
-            Draw.text(graphics, font, owner(), x, linesY, width, Theme.TEXT);
+            int ownerY = bottom + LINES_GAP;
+            Draw.text(graphics, font, owner(), x, ownerY, CONTENT_WIDTH, Theme.TEXT);
             Component opinion = Component.translatable(KEY + "debug.opinion", menu.opinion());
-            int opinionY = linesY + font.lineHeight + 2;
-            Draw.text(graphics, font, opinion, x, opinionY, width, Theme.TEXT);
+            int opinionY = ownerY + font.lineHeight + 2;
+            Draw.text(graphics, font, opinion, x, opinionY, CONTENT_WIDTH, Theme.TEXT);
             bottom = opinionY + font.lineHeight;
-        } else {
-            extractHome(graphics, x, linesY, width, mouseX, mouseY, a);
-            bottom = linesY + SHOW_SIZE;
         }
         graphics.disableScissor();
         contentHeight = bottom - top;
-        if (maxScroll() > 0) {
-            int track = SCROLLER_TRACK_Y1 - SCROLLER_TRACK_Y0 - SCROLLER_HEIGHT;
-            int scrollerY = topPos + SCROLLER_TRACK_Y0 + Math.round(track * (float) scroll / maxScroll());
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SCROLLER, leftPos + SCROLLER_X, scrollerY, SCROLLER_WIDTH, SCROLLER_HEIGHT);
-            if (overScroller(mouseX, mouseY)) {
-                graphics.requestCursor(scrolling ? CursorTypes.RESIZE_NS : CursorTypes.POINTING_HAND);
-            }
-        }
-    }
-
-    /**
-     * The home line from {@code y}: the house, where the bed is, and "Show in world" at its end,
-     * drawn here so that the panel cuts it.
-     */
-    private void extractHome(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float a) {
-        homeRowY = y - topPos;
-        HomeInfo.Home home = menu.home().orElse(null);
-        graphics.blitSprite(
-                RenderPipelines.GUI_TEXTURED, HOUSE, x, y + (SHOW_SIZE - HOUSE_SIZE) / 2, HOUSE_SIZE, HOUSE_SIZE, houseTint(home));
-        // The text stops short of "Show in world", at the line's end; a long dimension's name ends
-        // with an ellipsis.
-        int textX = x + HOUSE_SIZE + ICON_GAP;
-        int end = x + width - SHOW_SIZE - ICON_GAP;
-        int textY = y + (SHOW_SIZE - (font.lineHeight - 1)) / 2;
-        Draw.text(graphics, font, homeText(home), textX, textY, end - textX, home == null ? Theme.TEXT_DIM : Theme.TEXT);
-        if (show != null) {
-            show.place(x + width - SHOW_SIZE, y);
-            show.extractRenderState(graphics, mouseX, mouseY, a);
-        }
     }
 
     /** No labels: the textures leave no room for them, as the creative inventory. */
     @Override
     protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {}
 
-    /** The house's tint: none, in its own colours; dimmed without a home. */
-    private static int houseTint(HomeInfo.@Nullable Home home) {
-        return home == null ? NO_HOME_TINT : 0xFFFFFFFF;
-    }
-
-    /** The home line's text: where the bed is, or "No home". */
-    private Component homeText(HomeInfo.@Nullable Home home) {
-        return home == null ? Component.translatable(KEY + "home.none") : where(home);
+    /**
+     * "Show in world"'s tooltip: "Home", where the bed is from the player (its distance in blocks,
+     * or its dimension when it is in another), its coordinates as F3 writes a block position, then
+     * what a click does, or why it cannot; "No home" without one.
+     */
+    private List<Component> homeTooltip() {
+        HomeInfo.Home home = menu.home().orElse(null);
+        if (home == null) {
+            return List.of(Component.translatable(KEY + "home.none"));
+        }
+        BlockPos pos = home.bed().pos();
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(KEY + "home"));
+        lines.add(where(home).copy().withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ()).withStyle(ChatFormatting.GRAY));
+        Optional<Component> reason = cannotShow();
+        lines.add(reason.isPresent()
+                ? reason.get().copy().withStyle(ChatFormatting.RED)
+                : Component.translatable(KEY + "home.show").withStyle(ChatFormatting.YELLOW));
+        return lines;
     }
 
     /**
@@ -415,37 +344,19 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
                 KEY + "home.dimension." + id.getNamespace() + "." + id.getPath(), id.toString());
     }
 
-    /** The home line's text as it reads, for the tests. */
-    public String homeLine() {
-        return homeText(menu.home().orElse(null)).getString();
-    }
-
-    /** The home line's icon's tint, for the tests. */
-    public int homeIconTint() {
-        return houseTint(menu.home().orElse(null));
-    }
-
-    /** The home line's row, from the window's top, scrolled: its top and its bottom, past its last pixel, for the tests. */
-    public int homeRowTop() {
-        return homeRowY;
-    }
-
-    public int homeRowBottom() {
-        return homeRowY + SHOW_SIZE;
-    }
-
-    /** The dark panel's inside, from the window's top: its top and its bottom, past its last pixel, for the tests. */
-    public static int panelTop() {
-        return PANEL_Y0;
-    }
-
-    public static int panelBottom() {
-        return PANEL_Y1;
+    /** "Show in world"'s tooltip as it reads, one string per line, for the tests. */
+    public List<String> homeTooltipLines() {
+        return homeTooltip().stream().map(Component::getString).toList();
     }
 
     /** Whether the panel's content outgrows it, and scrolls, for the tests. */
     public boolean scrollable() {
         return maxScroll() > 0;
+    }
+
+    /** Whether the panel's content is scrolled to its end, for the tests. */
+    public boolean scrolledToEnd() {
+        return scroll == maxScroll();
     }
 
     /** The middle of {@code tab}, on the screen, for the tests. */
@@ -458,42 +369,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     /** The middle of the dark panel, on the screen, for the tests. */
     public ScreenPosition panelCentre() {
         return new ScreenPosition(leftPos + (PANEL_X0 + PANEL_X1) / 2, topPos + (PANEL_Y0 + PANEL_Y1) / 2);
-    }
-
-    /** The room the home line's text has before "Show in world", beside the scroller, in pixels, for the tests. */
-    public static int homeTextRoom() {
-        return SCROLLER_X - 2 - CONTENT_X - SHOW_SIZE - 2 * ICON_GAP - HOUSE_SIZE;
-    }
-
-    /**
-     * The home line's tooltip, over the line's visible part, short of "Show in world": its title,
-     * then the bed's coordinates as F3 writes a block position, then its dimension.
-     */
-    @Override
-    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractTooltip(graphics, mouseX, mouseY);
-        HomeInfo.Home home = menu.home().orElse(null);
-        if (home == null
-                || hoveredSlot != null
-                || !menu.getCarried().isEmpty()
-                || menu.tab() != Tab.INFO
-                || !overPanel(mouseX, mouseY)) {
-            return;
-        }
-        int left = leftPos + CONTENT_X;
-        int top = topPos + homeRowY;
-        if (within(mouseX, mouseY, left, top, contentWidth() - SHOW_SIZE, SHOW_SIZE)) {
-            BlockPos pos = home.bed().pos();
-            graphics.setComponentTooltipForNextFrame(
-                    font,
-                    List.of(
-                            Component.translatable(KEY + "home"),
-                            Component.literal(pos.getX() + ", " + pos.getY() + ", " + pos.getZ())
-                                    .withStyle(ChatFormatting.GRAY),
-                            dimensionName(home.bed().dimension()).copy().withStyle(ChatFormatting.GRAY)),
-                    mouseX,
-                    mouseY);
-        }
     }
 
     /**
@@ -544,7 +419,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     /** A tab's icon: a monochrome sprite of the mod, and its size. */
     private record TabIcon(Identifier sprite, int width, int height) {
         private static final TabIcon INFO = new TabIcon(CompanionViewScreen.sprite("info"), 16, 16);
-        private static final TabIcon INVENTORY = new TabIcon(CompanionViewScreen.sprite("chest"), 11, 10);
+        private static final TabIcon INVENTORY = new TabIcon(CompanionViewScreen.sprite("inventory"), 16, 16);
         private static final TabIcon DEBUG = new TabIcon(CompanionViewScreen.sprite("debug"), 16, 16);
 
         static TabIcon of(Tab tab) {
@@ -556,8 +431,8 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         }
     }
 
-    /** A tab's name, as its tooltip, for the tests too. */
-    public static Component tabName(Tab tab) {
+    /** A tab's name, as its tooltip. */
+    private static Component tabName(Tab tab) {
         return Component.translatable(KEY + "tab." + tab.name().toLowerCase(Locale.ROOT));
     }
 
@@ -572,19 +447,16 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     }
 
     /**
-     * "Show in world", a vanilla button at the home line's end showing a compass whose needle
-     * points at the bed, live, as one in the hand does; without a home, or with the bed in another
-     * dimension, the needle spins. The compass is built here and never reaches the server; its
-     * tracker would give it the glint, which a plain compass has not.
-     *
-     * <p>The screen draws it with the panel, which cuts it; it takes the mouse over its visible
-     * part only.
+     * "Show in world", a vanilla button out of the window showing a compass whose needle points at
+     * the bed, live, as one in the hand does; without a home, or with the bed in another dimension,
+     * the needle spins. The compass is built here and never reaches the server; its tracker would
+     * give it the glint, which a plain compass has not.
      */
     private final class ShowHomeButton extends AbstractButton {
         private Optional<GlobalPos> target = Optional.empty();
         private ItemStack compass = compass(target);
-        /** The tooltip last set: why it is greyed out, or its name. */
-        private @Nullable Component shownTooltip;
+        /** The tooltip last set. */
+        private @Nullable List<Component> shownTooltip;
 
         ShowHomeButton() {
             super(0, 0, SHOW_SIZE, SHOW_SIZE, Component.translatable(KEY + "home.show"));
@@ -603,27 +475,24 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
             return compass;
         }
 
-        /** Follows the home line, which scrolls, and the home. */
-        void place(int x, int y) {
-            setPosition(x, y);
+        /** Follows the window's top right corner, the home, and the player's distance to it. */
+        void place() {
+            setPosition(leftPos + imageWidth + SHOW_GAP, topPos);
             Optional<GlobalPos> now = menu.home().map(HomeInfo.Home::bed);
             if (!now.equals(target)) {
                 target = now;
                 compass = compass(now);
             }
-            Optional<Component> reason = cannotShow();
-            active = reason.isEmpty();
-            Component tooltip = reason.orElse(getMessage());
+            active = cannotShow().isEmpty();
+            List<Component> tooltip = homeTooltip();
             if (!tooltip.equals(shownTooltip)) {
                 shownTooltip = tooltip;
-                // Without narration when it is its name: the message narrates it already.
-                setTooltip(Tooltip.create(tooltip, reason.isPresent() ? tooltip : null));
+                MutableComponent text = Component.empty();
+                for (int i = 0; i < tooltip.size(); i++) {
+                    text.append(i == 0 ? Component.empty() : Component.literal("\n")).append(tooltip.get(i));
+                }
+                setTooltip(Tooltip.create(text));
             }
-        }
-
-        @Override
-        public boolean isMouseOver(double mouseX, double mouseY) {
-            return super.isMouseOver(mouseX, mouseY) && overPanel(mouseX, mouseY);
         }
 
         @Override

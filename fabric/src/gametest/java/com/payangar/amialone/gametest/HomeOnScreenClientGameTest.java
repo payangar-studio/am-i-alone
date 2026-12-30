@@ -5,6 +5,7 @@ import com.payangar.amialone.client.behaviour.HomeGlow;
 import com.payangar.amialone.client.companion.CompanionScreen;
 import com.payangar.amialone.companion.Companion;
 import com.payangar.amialone.companion.CompanionMenu;
+import com.payangar.amialone.companion.CompanionMenu.Tab;
 import com.payangar.amialone.companion.Companions;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,11 +41,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.waypoints.TrackedWaypoint;
 
 /**
- * The companion's home on its screen, over the network of a singleplayer world: the home line with
- * a house and the bed's distance, then "No home" once the bed is broken, the longest
- * texts fitting before the button, the dimension's name for a bed in the
- * Nether; "Show in world" greyed out for those and for a bed too far for the client, and its
- * compass pointing at the bed. Its press closes the screen, makes the bed glow behind a wall
+ * The companion's home on its screen, over the network of a singleplayer world: "Show in world"'s
+ * tooltip with the bed's distance and coordinates, then "No home" once the bed is broken, the
+ * dimension's name for a bed in the Nether; the button greyed out for those and for a bed too far
+ * for the client, and its compass pointing at the bed. With 200 health, the wheel scrolls the
+ * dark panel. Its press closes the screen, makes the bed glow behind a wall
  * (home_glow.png) and puts it on the locator bar (home_locator_bar.png), both for 10 seconds; the
  * glow ends earlier once the bed is broken.
  *
@@ -80,59 +81,42 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
 
             // No home: "No home", the button greyed out, its compass without a target.
             openScreen(context, server, companion);
-            context.waitFor(client -> screen(client).homeLine().equals("No home"));
-            check(
-                    context.computeOnClient(client -> screen(client).homeIconTint()) == 0xFF808080,
-                    "the house is not dimmed without a home");
-            // With 20 health, the line fits the panel, which does not scroll.
+            context.waitFor(client -> screen(client).homeTooltipLines().equals(List.of("No home")));
+            // With 20 health, the Info tab's panel holds its name and bars without scrolling.
             context.waitTicks(2);
             check(!context.computeOnClient(client -> screen(client).scrollable()), "the panel scrolls with 20 health");
-            check(
-                    context.computeOnClient(client -> screen(client).homeRowBottom()) <= CompanionScreen.panelBottom(),
-                    "the home line's row ends past the panel with 20 health");
-            // With 200 health, ten rows of hearts, the line is past the panel's end: the wheel over
-            // the panel scrolls it into view.
+            // With 200 health, ten rows of hearts, the Debug tab's lines are past the panel's end:
+            // the wheel over the panel scrolls to them.
             server.runOnServer(s -> {
                 Companion owner = companion(s, companion);
                 owner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
                 owner.setHealth(200.0F);
             });
             context.waitFor(client -> ((LivingEntity) client.level.getEntity(companion)).getMaxHealth() == 200.0F);
+            context.runOnClient(client -> screen(client).selectTab(Tab.DEBUG));
             context.waitTicks(2);
             check(context.computeOnClient(client -> screen(client).scrollable()), "the panel does not scroll with 200 health");
-            check(
-                    context.computeOnClient(client -> screen(client).homeRowBottom()) > CompanionScreen.panelBottom(),
-                    "the home line's row is in the panel before scrolling");
+            check(!context.computeOnClient(client -> screen(client).scrolledToEnd()), "the panel opened scrolled to its end");
             ScreenPosition centre = context.computeOnClient(client -> screen(client).panelCentre());
             int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
             context.getInput().setCursorPos(centre.x() * scale, centre.y() * scale);
             context.getInput().scroll(-20.0);
             context.waitTicks(2);
-            int top = context.computeOnClient(client -> screen(client).homeRowTop());
-            int bottom = context.computeOnClient(client -> screen(client).homeRowBottom());
-            check(
-                    top >= CompanionScreen.panelTop() && bottom <= CompanionScreen.panelBottom(),
-                    "the home line's row, " + top + " to " + bottom + ", is not in the panel once scrolled to its end");
-            // The longest texts of the line fit before the button, beside the scroller, in English
-            // and in French.
-            for (String text : List.of(
-                    "9999 blocks", "No home", "The Nether", "Overworld", "9999 blocs", "Sans foyer", "Surface")) {
-                int width = context.computeOnClient(client -> client.font.width(text));
-                check(width <= CompanionScreen.homeTextRoom(), "\"" + text + "\" does not fit the home line: " + width);
-            }
+            check(context.computeOnClient(client -> screen(client).scrolledToEnd()), "the wheel did not scroll the panel to its end");
+            context.runOnClient(client -> screen(client).selectTab(Tab.INFO));
             context.waitFor(client -> !screen(client).showActive());
             check(target(context).isEmpty(), "the compass has a target without a home");
 
             // A home: its distance, the button active, its compass pointing at the bed, as a plain compass.
             server.runOnServer(s -> giveHome(player(s).level(), companion(s, companion), head));
             String distance = context.computeOnClient(client -> Mth.floor(Math.sqrt(client.player.distanceToSqr(Vec3.atCenterOf(head)))) + " blocks");
-            context.waitFor(client -> screen(client).homeLine().equals(distance));
+            context.waitFor(client -> where(client).equals(distance));
             context.waitFor(client -> screen(client).showActive());
             check(target(context).equals(Optional.of(home)), "the compass does not point at the bed: " + target(context));
+            List<String> tooltip = context.computeOnClient(client -> screen(client).homeTooltipLines());
             check(
-                    context.computeOnClient(client -> screen(client).homeIconTint())
-                            == 0xFFFFFFFF,
-                    "the house is tinted with a home");
+                    tooltip.equals(List.of("Home", distance, head.getX() + ", " + head.getY() + ", " + head.getZ(), "Show in world")),
+                    "the tooltip with a home: " + tooltip);
             check(
                     Boolean.FALSE.equals(context.computeOnClient(client ->
                             screen(client).showCompass().get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE))),
@@ -140,7 +124,7 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
 
             // The bed broken: none.
             server.runOnServer(s -> breakBed(player(s).level(), head));
-            context.waitFor(client -> screen(client).homeLine().equals("No home"));
+            context.waitFor(client -> screen(client).homeTooltipLines().equals(List.of("No home")));
             context.waitFor(client -> !screen(client).showActive());
 
             // A bed too far for the client: its distance, the button greyed out.
@@ -149,13 +133,13 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
                 placeBed(player(s).level(), far.west());
                 giveHome(player(s).level(), companion(s, companion), far);
             });
-            context.waitFor(client -> screen(client).homeLine().startsWith("60"));
+            context.waitFor(client -> where(client).startsWith("60"));
             context.waitFor(client -> !screen(client).showActive());
 
             // A bed in the Nether: the dimension's name, the button greyed out.
             server.runOnServer(s -> companion(s, companion).getBrain()
                     .setMemory(MemoryModuleType.HOME, GlobalPos.of(Level.NETHER, origin)));
-            context.waitFor(client -> screen(client).homeLine().equals("The Nether"));
+            context.waitFor(client -> where(client).equals("The Nether"));
             context.waitFor(client -> !screen(client).showActive());
 
             // The bed in sight again: the press closes the screen, the bed glows behind the wall
@@ -164,7 +148,7 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
                 placeBed(player(s).level(), foot);
                 giveHome(player(s).level(), companion(s, companion), head);
             });
-            context.waitFor(client -> screen(client).homeLine().equals(distance) && screen(client).showActive());
+            context.waitFor(client -> where(client).equals(distance) && screen(client).showActive());
             context.runOnClient(client -> screen(client).pressShowHome());
             context.waitFor(client -> client.gui.screen() == null);
             check(HomeGlow.INSTANCE.shown().equals(Optional.of(head)), "the bed does not glow");
@@ -204,6 +188,12 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
 
     private static CompanionScreen screen(Minecraft client) {
         return (CompanionScreen) client.gui.screen();
+    }
+
+    /** Where "Show in world"'s tooltip says the bed is: its distance or its dimension; none without a home. */
+    private static String where(Minecraft client) {
+        List<String> lines = screen(client).homeTooltipLines();
+        return lines.size() > 1 ? lines.get(1) : "";
     }
 
     /** The target of the compass "Show in world" draws. */
