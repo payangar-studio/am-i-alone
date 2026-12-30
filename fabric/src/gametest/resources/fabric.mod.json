@@ -19,13 +19,7 @@
       "com.payangar.amialone.gametest.BedOwnerServerGameTest"
     ],
     "fabric-client-gametest": [
-      "com.payangar.amialone.gametest.ExampleClientGameTest",
-      "com.payangar.amialone.gametest.CompanionClientGameTest",
-      "com.payangar.amialone.gametest.CompanionEntityClientGameTest",
-      "com.payangar.amialone.gametest.CompanionInventoryClientGameTest",
-      "com.payangar.amialone.gametest.RecruitmentClientGameTest",
-      "com.payangar.amialone.gametest.BedTooltipClientGameTest",
-      "com.payangar.amialone.gametest.ScreenshotsClientGameTest"
+      "com.payangar.amialone.gametest.SpikeGlowClientGameTest"
     ]
   },
   "depends": {

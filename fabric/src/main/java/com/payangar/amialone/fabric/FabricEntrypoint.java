@@ -18,5 +18,6 @@ public final class FabricEntrypoint implements ModInitializer {
         Companions.register();
         Beds.register();
         Debug.register();
+        com.payangar.amialone.spike.BedWaypointSpike.register();
     }
 }

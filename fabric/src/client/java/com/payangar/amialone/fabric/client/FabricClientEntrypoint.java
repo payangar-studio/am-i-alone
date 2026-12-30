@@ -20,6 +20,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     public void onInitializeClient() {
         FabricNetworkClient.register(CommonEntrypoint.NETWORK);
         ClientEntrypoint.init();
+        HomeGlowSpike.register();
         // The companion's attribute values, for the screen open on it.
         ClientPlayNetworking.registerGlobalReceiver(CompanionAttributeValues.TYPE, (message, context) -> {
             if (context.player().containerMenu instanceof CompanionViewMenu menu) {
