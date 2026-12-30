@@ -70,8 +70,6 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
     private static final int TAB_OVERLAP = 4;
     private static final Identifier[] TAB_SELECTED = tabSprites("selected");
     private static final Identifier[] TAB_UNSELECTED = tabSprites("unselected");
-    /** The tabs' monochrome icons, in the colour of vanilla's labels. */
-    private static final int TAB_ICON_COLOUR = 0xFF404040;
 
     /** The companion's 3D view: the black box of the texture. */
     private static final int VIEW_X0 = 26;
@@ -271,8 +269,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
                 x + (TAB_WIDTH - icon.width()) / 2,
                 y + (TAB_HEIGHT - icon.height()) / 2 - 1,
                 icon.width(),
-                icon.height(),
-                TAB_ICON_COLOUR);
+                icon.height());
     }
 
     /**
@@ -416,7 +413,7 @@ public class CompanionScreen extends AbstractContainerScreen<CompanionMenu> {
         return Component.translatable(KEY + "owner", name);
     }
 
-    /** A tab's icon: a monochrome sprite of the mod, and its size. */
+    /** A tab's icon: a sprite of the mod, and its size. */
     private record TabIcon(Identifier sprite, int width, int height) {
         private static final TabIcon INFO = new TabIcon(CompanionViewScreen.sprite("info"), 16, 16);
         private static final TabIcon INVENTORY = new TabIcon(CompanionViewScreen.sprite("inventory"), 16, 16);
