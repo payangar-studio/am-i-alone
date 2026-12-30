@@ -98,6 +98,14 @@ public class HomeOnScreenClientGameTest implements FabricClientGameTest {
             check(context.computeOnClient(client -> screen(client).scrollable()), "the panel does not scroll with 200 health");
             check(!context.computeOnClient(client -> screen(client).scrolledToEnd()), "the panel opened scrolled to its end");
             ScreenPosition centre = context.computeOnClient(client -> screen(client).panelCentre());
+            // A fine wheel's steps, under half a pixel each, add up.
+            context.runOnClient(client -> {
+                for (int i = 0; i < 1000; i++) {
+                    screen(client).mouseScrolled(centre.x(), centre.y(), 0.0, -0.04);
+                }
+            });
+            check(context.computeOnClient(client -> screen(client).scrolledToEnd()), "a fine wheel did not scroll the panel");
+            context.runOnClient(client -> screen(client).mouseScrolled(centre.x(), centre.y(), 0.0, 100.0));
             int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
             context.getInput().setCursorPos(centre.x() * scale, centre.y() * scale);
             context.getInput().scroll(-20.0);

@@ -70,8 +70,8 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     private static final Identifier FEMALE = sprite("female");
     private static final Identifier MALE = sprite("male");
     private final HealthBars bars = new HealthBars();
-    /** How far the panel's content is scrolled, in pixels. */
-    private int scroll;
+    /** How far the panel's content is scrolled, in pixels: fractions add up, as a fine wheel sends them. */
+    private double scroll;
     /** The panel's content's height as last drawn: none before the first frame. */
     private int contentHeight;
 
@@ -143,7 +143,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         if (maxScroll() > 0 && overPanel(x, y)) {
-            scrollTo(scroll - (int) Math.round(scrollY * SCROLL_STEP));
+            scrollTo(scroll - scrollY * SCROLL_STEP);
             return true;
         }
         return super.mouseScrolled(x, y, scrollX, scrollY);
@@ -163,7 +163,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
         return Math.max(0, contentHeight + 2 * INSET - (contentBottom() - PANEL_Y0));
     }
 
-    protected void scrollTo(int offset) {
+    protected void scrollTo(double offset) {
         scroll = Mth.clamp(offset, 0, maxScroll());
     }
 
@@ -218,7 +218,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     private void extractPanel(GuiGraphicsExtractor graphics) {
         scrollTo(scroll);
         int x = leftPos + CONTENT_X;
-        int top = topPos + PANEL_Y0 + INSET - scroll;
+        int top = topPos + PANEL_Y0 + INSET - (int) Math.round(scroll);
         graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + contentBottom());
         extractName(graphics, font, title, menu.companion(), x, top, CONTENT_WIDTH);
         // What follows the hearts moves with their rows, which grow with the health and the absorption.

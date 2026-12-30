@@ -1,7 +1,6 @@
 package com.payangar.amialone.companion;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -35,20 +34,15 @@ public abstract class CompanionViewMenu extends AbstractContainerMenu {
 
     /**
      * The player's inventory as vanilla lays it out, its first row's first item at {@code x, y}: its
-     * three rows, then its hotbar. Its slots take vanilla's highlight when {@code highlightable};
-     * otherwise the screen draws its own.
+     * three rows, then its hotbar.
      */
-    protected void addPlayerInventory(Inventory playerInventory, int x, int y, boolean highlightable) {
+    protected void addPlayerInventory(Inventory playerInventory, int x, int y) {
         for (int i = 9; i < 36; i++) {
-            addPlayerSlot(playerInventory, i, x + i % 9 * 18, y + (i / 9 - 1) * 18, highlightable);
+            addSlot(new Slot(playerInventory, i, x + i % 9 * 18, y + (i / 9 - 1) * 18));
         }
         for (int i = 0; i < 9; i++) {
-            addPlayerSlot(playerInventory, i, x + i * 18, y + 58, highlightable);
+            addSlot(new Slot(playerInventory, i, x + i * 18, y + 58));
         }
-    }
-
-    private void addPlayerSlot(Inventory playerInventory, int index, int x, int y, boolean highlightable) {
-        addSlot(highlightable ? new Slot(playerInventory, index, x, y) : new PlainSlot(playerInventory, index, x, y));
     }
 
     public LivingEntity companion() {
@@ -63,17 +57,5 @@ public abstract class CompanionViewMenu extends AbstractContainerMenu {
     /** Whether the companion is alive and within reach of {@code player}, as a horse's inventory. */
     protected boolean companionInReach(Player player) {
         return companion.isAlive() && player.isWithinEntityInteractionRange(companion, 4.0);
-    }
-
-    /** A slot the screen highlights itself: not with vanilla's sprite. */
-    protected static class PlainSlot extends Slot {
-        protected PlainSlot(Container container, int slot, int x, int y) {
-            super(container, slot, x, y);
-        }
-
-        @Override
-        public boolean isHighlightable() {
-            return false;
-        }
     }
 }

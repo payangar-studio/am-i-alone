@@ -155,7 +155,7 @@ public class CompanionMenu extends CompanionViewMenu {
         for (int i = 0; i < CompanionInventory.STORAGE_SIZE; i++) {
             addSlot(new StorageSlot(inventory, i, STORAGE_X + i % STORAGE_COLUMNS * 18, COMPANION_Y + i / STORAGE_COLUMNS * 18));
         }
-        addPlayerInventory(playerInventory, PLAYER_X, PLAYER_Y, true);
+        addPlayerInventory(playerInventory, PLAYER_X, PLAYER_Y);
         if (debug) {
             addDataSlot(opinion);
         }

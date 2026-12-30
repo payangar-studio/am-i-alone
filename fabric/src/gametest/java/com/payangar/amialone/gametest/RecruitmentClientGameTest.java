@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.gossip.GossipType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -47,6 +48,9 @@ public class RecruitmentClientGameTest implements FabricClientGameTest {
 
             open(context, world, id);
             check(context.computeOnClient(client -> screen(client).recruitActive()), "Recruit is greyed with 30 emeralds");
+            check(
+                    context.computeOnClient(client -> screen(client).getMenu().slots.stream().allMatch(Slot::isHighlightable)),
+                    "the inventory's slots do not light up under the mouse");
             screenshot(context, compare, "recruit_screen");
 
             context.runOnClient(client -> screen(client).onClose());
