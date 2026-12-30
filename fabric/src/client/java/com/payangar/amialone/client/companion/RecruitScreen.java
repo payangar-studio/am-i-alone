@@ -1,7 +1,6 @@
 package com.payangar.amialone.client.companion;
 
 import com.payangar.amialone.companion.CompanionMenu;
-import com.payangar.amialone.companion.CompanionMenu.Panel;
 import com.payangar.amialone.companion.RecruitMenu;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,10 +14,10 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A companion's recruitment screen: the companion's screen read-only, under a Recruitment tab. Its
- * armor and designated weapons are icons with their tooltips, where the companion's screen has
- * slots; its drawer has its attributes only; under its bars, Recruit, which carries the price.
- * Recruit is greyed while the player has fewer emeralds than the price.
+ * A companion's recruitment screen: the companion's Info tab read-only, without its tabs. Its armor
+ * and designated weapons are icons with their tooltips, where the companion's screen has slots; at
+ * the bottom of the dark panel, Recruit, which carries the price: what the panel shows of the
+ * companion scrolls above it. Recruit is greyed while the player has fewer emeralds than the price.
  */
 public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
     private static final List<Identifier> EQUIPMENT_ICONS = List.of(
@@ -28,11 +27,11 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
             CompanionMenu.ARMOR_ICONS.get(3),
             CompanionMenu.PRIMARY_WEAPON_ICON,
             InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD);
-    /** Recruit, at the bottom of the column, centred on the boots' row. */
-    private static final int BUTTON_Y = CompanionMenu.COMPANION_Y + 3 * 18 - 2;
-
-    /** The drawer's panel left open when a recruitment screen last closed, for the session. */
-    private static @Nullable Panel remembered;
+    /** Recruit, at the bottom of the dark panel, two pixels from its borders. */
+    private static final int BUTTON_X = 102;
+    private static final int BUTTON_WIDTH = 117;
+    private static final int BUTTON_GAP = 2;
+    private static final int BUTTON_Y = PANEL_Y1 - BUTTON_GAP - RecruitButton.HEIGHT;
 
     private @Nullable RecruitButton recruit;
     /** Whether Recruit was last made active; none before the first frame. */
@@ -46,7 +45,7 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
     protected void init() {
         super.init();
         recruit = addRenderableWidget(new RecruitButton(
-                INFO_WIDTH, Component.translatable(KEY + "recruit"), menu.price(), menu.basePrice(), this::pressRecruit));
+                BUTTON_WIDTH, Component.translatable(KEY + "recruit"), menu.price(), menu.basePrice(), this::pressRecruit));
         shownCanPay = null;
         placeRecruit();
     }
@@ -58,22 +57,12 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
         }
     }
 
-    /** Whether Recruit is shown, and so can be clicked: not while the drawer covers it. */
-    public boolean recruitShown() {
-        return recruit != null && recruit.visible;
-    }
-
-    /**
-     * Follows the screen, which moves as the drawer slides, hides Recruit while the drawer covers
-     * it on a narrow screen, and greys it while the player cannot pay.
-     */
+    /** Follows the screen, and greys Recruit while the player cannot pay. */
     private void placeRecruit() {
         if (recruit == null) {
             return;
         }
-        recruit.setPosition(leftPos + INFO_X, topPos + BUTTON_Y);
-        // A widget is drawn and clicked over the drawer: hidden, it can be neither.
-        recruit.visible = !coveredUpTo(INFO_X + INFO_WIDTH);
+        recruit.setPosition(leftPos + BUTTON_X, topPos + BUTTON_Y);
         boolean canPay = menu.canPay(minecraft.player);
         if (shownCanPay == null || shownCanPay != canPay) {
             shownCanPay = canPay;
@@ -88,56 +77,34 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
     }
 
     @Override
+    protected Component label() {
+        return Component.translatable(KEY + "recruitment");
+    }
+
+    /** What the panel shows of the companion stops above Recruit. */
+    @Override
+    protected int contentBottom() {
+        return BUTTON_Y - BUTTON_GAP;
+    }
+
+    @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         super.extractBackground(graphics, mouseX, mouseY, a);
         placeRecruit();
+        extractWindow(graphics, INFO_TEXTURE);
+        extractCompanion(graphics, mouseX, mouseY);
+        extractEquipment(graphics);
     }
-
-    @Override
-    protected List<Component> tabTitles() {
-        return List.of(Component.translatable(KEY + "tab.recruitment"));
-    }
-
-    @Override
-    protected int selectedTab() {
-        return 0;
-    }
-
-    @Override
-    protected List<Panel> panels() {
-        return List.of(Panel.ATTRIBUTES);
-    }
-
-    @Override
-    protected boolean drawerAvailable() {
-        return true;
-    }
-
-    @Override
-    protected @Nullable Panel remembered() {
-        return remembered;
-    }
-
-    @Override
-    protected void remember(@Nullable Panel panel) {
-        remembered = panel;
-    }
-
-    /** No lines: Recruit carries the price. */
-    @Override
-    protected void extractLines(GuiGraphicsExtractor graphics, int x, int y) {}
 
     /**
-     * Its armor and designated weapons as the companion's screen places its slots, in sunken boxes:
-     * the item, or the empty slot's icon.
+     * Its armor and designated weapons as the companion's screen places its slots: the item, or the
+     * empty slot's icon.
      */
-    @Override
-    protected void extractEquipment(GuiGraphicsExtractor graphics) {
+    private void extractEquipment(GuiGraphicsExtractor graphics) {
         List<ItemStack> equipment = menu.equipment();
         for (int i = 0; i < equipment.size(); i++) {
             int x = leftPos + equipmentX(i);
             int y = topPos + equipmentY(i);
-            sunken(graphics, x - 1, y - 1, 18, 18);
             ItemStack stack = equipment.get(i);
             if (stack.isEmpty()) {
                 graphics.blitSprite(RenderPipelines.GUI_TEXTURED, EQUIPMENT_ICONS.get(i), x, y, 16, 16);
@@ -169,7 +136,7 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
     }
 
     private static int equipmentY(int index) {
-        int row = index < CompanionMenu.ARMOR_ICONS.size() ? index : index - CompanionMenu.ARMOR_ICONS.size();
-        return CompanionMenu.COMPANION_Y + row * 18;
+        int armor = CompanionMenu.ARMOR_ICONS.size();
+        return index < armor ? CompanionMenu.COMPANION_Y + index * 18 : CompanionMenu.WEAPONS_Y + (index - armor) * 18;
     }
 }

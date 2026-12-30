@@ -79,7 +79,7 @@ public class RecruitMenu extends CompanionViewMenu {
         this.price = price;
         this.basePrice = basePrice;
         this.equipment = List.copyOf(equipment);
-        addPlayerInventory(playerInventory);
+        addPlayerInventory(playerInventory, CompanionMenu.PLAYER_X, CompanionMenu.PLAYER_Y);
     }
 
     /**

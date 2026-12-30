@@ -4,11 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.payangar.amialone.client.companion.ClientCompanion;
 import com.payangar.amialone.client.companion.CompanionScreen;
 import com.payangar.amialone.companion.Companion;
-import com.payangar.amialone.companion.CompanionAttributeValues;
 import com.payangar.amialone.companion.CompanionIdentity;
 import com.payangar.amialone.companion.CompanionInventory;
 import com.payangar.amialone.companion.CompanionMenu;
-import com.payangar.amialone.companion.CompanionMenu.Panel;
 import com.payangar.amialone.companion.CompanionMenu.Tab;
 import com.payangar.amialone.companion.CompanionSkin;
 import com.payangar.amialone.companion.Companions;
@@ -18,6 +16,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.navigation.ScreenPosition;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -27,19 +29,22 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 
 /**
  * The companion's armor and screen seen from a client: its armor on it in the world, then its
- * screen with the drawer closed, open on its storage, open on its attributes, and on the Debug tab,
- * which closes the drawer, each compared with a reference render of src/gametest/resources/templates/
- * (companion_armor.png, companion_screen.png, companion_screen_storage.png,
- * companion_screen_attributes.png, companion_screen_debug.png); then its hearts going down when it
- * is hurt, screen open; then the drawer's panel, which a reopened screen remembers; then Escape on
- * a narrow screen, which puts the drawer away first.
+ * screen, its home a bed behind the player, on its Info tab, on its Inventory tab, opened with a
+ * click, and on its Debug tab, each compared with a reference render of
+ * src/gametest/resources/templates/ (companion_armor.png, companion_screen.png,
+ * companion_screen_inventory.png, companion_screen_debug.png); then its hearts going down when it is
+ * hurt, screen open; then the open tab, which a reopened screen remembers.
  */
 public class CompanionInventoryClientGameTest implements FabricClientGameTest {
     private static final CompanionIdentity IDENTITY = new CompanionIdentity(
@@ -74,6 +79,17 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
                 Screenshots.compare(context, "companion_armor");
             }
 
+            // Its home, a red bed behind the player, out of the render above.
+            world.getServer().runOnServer(server -> {
+                ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
+                ServerLevel level = player.level();
+                BlockPos foot = player.blockPosition().north(3);
+                BlockState bed = Blocks.BED.red().defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+                level.setBlockAndUpdate(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
+                level.setBlockAndUpdate(foot.west(), bed.setValue(BedBlock.PART, BedPart.HEAD));
+                ((LivingEntity) level.getEntity(id)).getBrain()
+                        .setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), foot.west()));
+            });
             // This companion has no owner: the debug stick opens its screen.
             world.getServer().runOnServer(server -> {
                 ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
@@ -83,52 +99,34 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
             // The 3D view follows the mouse: a fixed cursor, in the tabs' row, over nothing.
             context.getInput().setCursorPos(634, 46);
             context.waitFor(client -> screen(client).getMenu()
-                    .getSlot(CompanionMenu.WEAPONS_START).getItem().is(Items.IRON_SWORD));
+                    .getSlot(CompanionMenu.WEAPONS_START).getItem().is(Items.IRON_SWORD)
+                    && screen(client).getMenu().home().isPresent());
             context.waitTicks(5);
             screenshot(context, compare, "companion_screen");
 
-            // The Inventory handle opens the storage: on the server at once, on the client once the
-            // drawer is out.
-            context.runOnClient(client -> screen(client).pressHandle(Panel.INVENTORY));
+            // A click on the Inventory tab opens the storage, on both sides, and closes the equipment.
+            click(context, Tab.INVENTORY);
             context.waitFor(client -> screen(client).getMenu().storageOpen());
-            check(storageOpenOnServer(world), "the server's storage is closed after the Inventory handle's click");
-            context.waitTicks(2);
-            screenshot(context, compare, "companion_screen_storage");
-
-            // Attributes changed on the server reach the screen through the menu's message, its
-            // knockback resistance included, which vanilla does not sync.
-            world.getServer().runOnServer(server -> {
-                LivingEntity companion = (LivingEntity) server.getPlayerList().getPlayers().getFirst().level().getEntity(id);
-                modify(companion, Attributes.KNOCKBACK_RESISTANCE, 0.4, AttributeModifier.Operation.ADD_VALUE);
-                modify(companion, Attributes.MOVEMENT_SPEED, 0.4, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-                modify(companion, Attributes.SAFE_FALL_DISTANCE, -1.0, AttributeModifier.Operation.ADD_VALUE);
-                modify(companion, Attributes.OXYGEN_BONUS, 1.0, AttributeModifier.Operation.ADD_VALUE);
-            });
-            context.waitFor(client -> sentValue(client, Attributes.KNOCKBACK_RESISTANCE) == 0.4
-                    && Math.abs(sentValue(client, Attributes.MOVEMENT_SPEED) - 0.7) < 1.0E-9
-                    && sentValue(client, Attributes.SAFE_FALL_DISTANCE) == 2.0
-                    && sentValue(client, Attributes.OXYGEN_BONUS) == 1.0);
-
-            // The Attributes handle swaps the panel at once, and closes the storage on both sides.
-            context.runOnClient(client -> screen(client).pressHandle(Panel.ATTRIBUTES));
             check(
-                    !context.computeOnClient(client -> screen(client).getMenu().storageOpen()),
-                    "the storage is open on the Attributes panel");
+                    !context.computeOnClient(client -> screen(client).getMenu().equipmentOpen()),
+                    "the equipment is open on the Inventory tab");
             context.waitTicks(2);
-            check(!storageOpenOnServer(world), "the server's storage is open on the Attributes panel");
-            screenshot(context, compare, "companion_screen_attributes");
+            check(storageOpenOnServer(world), "the server's storage is closed on the Inventory tab");
+            context.getInput().setCursorPos(634, 46);
+            context.waitTicks(2);
+            screenshot(context, compare, "companion_screen_inventory");
 
-            // The Debug tab closes the drawer, on both sides.
+            // The Debug tab closes the storage, on both sides.
             context.runOnClient(client -> screen(client).selectTab(Tab.DEBUG));
             context.waitTicks(2);
             check(
-                    context.computeOnClient(client -> screen(client).getMenu().panel()) == null,
-                    "the drawer is open on the Debug tab");
+                    !context.computeOnClient(client -> screen(client).getMenu().storageOpen()),
+                    "the storage is open on the Debug tab");
             check(!storageOpenOnServer(world), "the server's storage is open on the Debug tab");
             screenshot(context, compare, "companion_screen_debug");
 
             // A hit while the screen is open takes hearts away.
-            context.runOnClient(client -> screen(client).selectTab(Tab.COMPANION));
+            context.runOnClient(client -> screen(client).selectTab(Tab.INFO));
             context.waitFor(client -> screen(client).bars().lastHealth() == 15);
             world.getServer().runOnServer(server -> {
                 ServerLevel level = server.getPlayerList().getPlayers().getFirst().level();
@@ -136,9 +134,9 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
             });
             context.waitFor(client -> screen(client).bars().lastHealth() < 15);
 
-            // The drawer's open panel is remembered for the session: a screen closed with the drawer
-            // out on the Attributes reopens with it out there, on both sides.
-            context.runOnClient(client -> screen(client).pressHandle(Panel.ATTRIBUTES));
+            // The open tab is remembered for the session: a screen closed on the Inventory tab
+            // reopens on it, on both sides.
+            context.runOnClient(client -> screen(client).selectTab(Tab.INVENTORY));
             context.runOnClient(client -> screen(client).onClose());
             context.waitFor(client -> !(client.gui.screen() instanceof CompanionScreen));
             // The server closes the menu once the client's packet arrives; a menu opened before
@@ -155,25 +153,21 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
             context.waitForScreen(CompanionScreen.class);
             context.waitTicks(2);
             check(
-                    context.computeOnClient(client -> screen(client).getMenu().panel()) == Panel.ATTRIBUTES,
-                    "the reopened screen's drawer is not on the Attributes");
-            check(
-                    world.getServer().computeOnServer(server -> ((CompanionMenu)
-                                    server.getPlayerList().getPlayers().getFirst().containerMenu)
-                            .panel()) == Panel.ATTRIBUTES,
-                    "the server's drawer is not on the Attributes after reopening");
-
-            // On a screen too narrow for the panel and the drawer side by side, Escape puts the
-            // drawer away first, then closes the screen.
-            context.getInput().resizeWindow(640, 480);
-            context.waitTicks(2);
-            context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-            context.waitTicks(2);
-            check(context.computeOnClient(client -> client.gui.screen() instanceof CompanionScreen screen
-                    && screen.getMenu().panel() == null), "Escape did not put the drawer away first");
+                    context.computeOnClient(client -> screen(client).getMenu().tab()) == Tab.INVENTORY,
+                    "the reopened screen is not on the Inventory tab");
+            check(storageOpenOnServer(world), "the server's storage is closed after reopening");
+            context.runOnClient(client -> screen(client).selectTab(Tab.INFO));
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitFor(client -> !(client.gui.screen() instanceof CompanionScreen));
         }
+    }
+
+    /** A left click in the middle of {@code tab}, through the window's mouse. */
+    private static void click(ClientGameTestContext context, Tab tab) {
+        ScreenPosition centre = context.computeOnClient(client -> screen(client).tabCentre(tab));
+        int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+        context.getInput().setCursorPos(centre.x() * scale + scale / 2.0, centre.y() * scale + scale / 2.0);
+        context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
     }
 
     private static void screenshot(ClientGameTestContext context, boolean compare, String name) {
@@ -189,17 +183,6 @@ public class CompanionInventoryClientGameTest implements FabricClientGameTest {
 
     private static double attribute(Minecraft client, UUID id, Holder<Attribute> attribute) {
         return ((LivingEntity) client.level.getEntity(id)).getAttributeValue(attribute);
-    }
-
-    /** The value of {@code attribute} the server last sent the open screen; NaN before any. */
-    private static double sentValue(Minecraft client, Holder<Attribute> attribute) {
-        CompanionAttributeValues.Value value = screen(client).getMenu().attributeValues().get(attribute);
-        return value == null ? Double.NaN : value.value();
-    }
-
-    private static void modify(LivingEntity entity, Holder<Attribute> attribute, double amount, AttributeModifier.Operation operation) {
-        entity.getAttribute(attribute).addPermanentModifier(new AttributeModifier(
-                Identifier.fromNamespaceAndPath("am_i_alone_gametest", "test"), amount, operation));
     }
 
     private static void check(boolean condition, String failure) {

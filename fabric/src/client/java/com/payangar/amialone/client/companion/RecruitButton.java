@@ -1,7 +1,5 @@
 package com.payangar.amialone.client.companion;
 
-import com.payangar.amialone.vendor.gui.Draw;
-import com.payangar.amialone.vendor.gui.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Recruit, in the mod's colours: the screen's main action, filled with the accent, its label on
- * the left and its price on the right, an emerald with its count as a villager's offer shows it. A
+ * Recruit, a vanilla button: its label on the left and its price on the right, an emerald with its
+ * count as a villager's offer shows it. A
  * price that differs from {@code basePrice}, lowered or raised by the companion's opinion, shows the
  * base struck through in red and the price beside it, as a villager's offer does; greyed while the
  * player cannot pay.
@@ -25,6 +23,9 @@ public class RecruitButton extends AbstractButton {
     /** Room for the emerald and its count, whose shadow ends on the icon's 18th row. */
     public static final int HEIGHT = 20;
     private static final int MARGIN = 6;
+    /** The label's colours on vanilla's buttons, active and greyed. */
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int TEXT_DISABLED = 0xFFA0A0A0;
     /** Where an item's count ends, from its icon's left edge: one pixel past the icon. */
     private static final int COUNT_END = 17;
     /** Where a villager's offer draws the lowered count, from the icon. */
@@ -56,12 +57,9 @@ public class RecruitButton extends AbstractButton {
         Font font = Minecraft.getInstance().font;
         int x = getX();
         int y = getY();
-        int face = !active ? Theme.SURFACE_DISABLED : isHoveredOrFocused() ? Theme.ACCENT_HOVER : Theme.ACCENT;
-        int border = !active ? Theme.BORDER_DISABLED : isHoveredOrFocused() ? Theme.BORDER_HOVER : Theme.BORDER;
-        Draw.box(graphics, x, y, width, height, face, border);
+        extractDefaultSprite(graphics);
         int textY = y + (height - font.lineHeight) / 2 + 1;
-        int textColour = active ? Theme.HEADING : Theme.TEXT_DISABLED;
-        Draw.text(graphics, font, label, x + MARGIN, textY, textColour);
+        graphics.text(font, label, x + MARGIN, textY, active ? TEXT : TEXT_DISABLED, true);
 
         // The price on the right, drawn as a villager's offer does (MerchantScreen): the emerald with
         // its count over its bottom right corner; when it differs, that count is the base, struck
