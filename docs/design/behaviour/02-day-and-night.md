@@ -48,9 +48,7 @@ for its walk home. The companion gives up the night instead of the bed.
 Decision: at all times, it opens and closes doors on its way and swims to
 stay afloat, as a villager.
 
-Decision: it walks at a villager's speed, a little faster than a zombie. Its
-attributes panel shows that speed as 100%, its usual speed, in the default
-colour (`../companion/08-screen.md`).
+Decision: it walks at a villager's speed, a little faster than a zombie.
 
 Decision: while a player has its screen or its recruitment screen open, it
 stops where it is and looks at that player. It walks on once every such
@@ -225,10 +223,6 @@ Decision: its `MOVEMENT_SPEED` attribute is 0.5, a villager's
 the villager's (`Villager.java:111`, `143-163`). Fact: a living entity's
 default is 0.7, which made the prototype walk about three times as fast as a
 zombie (0.23).
-
-Decision: the attributes panel reads the movement speed against 0.5, the
-companion's own default, both for its percentage and for its colour
-(`../companion/08-screen.md`).
 
 ### Stopping for an open screen
 

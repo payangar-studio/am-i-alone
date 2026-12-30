@@ -31,7 +31,6 @@ What crosses from the server to the client:
 | Effects (`ClientboundUpdateMobEffectPacket`, `ClientboundRemoveMobEffectPacket`) | When it comes into view, and when one is added, updated or removed | The heart types of its health bar | `companion/08-screen.md` |
 | Absorption (synced attachment) | When it comes into view, and on every change | The absorption hearts | `companion/08-screen.md` |
 | Its screen's menu (opening with the entity id and the debug flag, then vanilla's slot sync) | When a player opens its screen, then on every change | The screen, its slots | `companion/08-screen.md` |
-| Its attribute values (a message of the mod) | While its screen is open: at opening, then when one changes | The attributes panel | `companion/08-screen.md` |
 | `BedOwnerInfo` (a message of the mod): a bed's head, and its owner if found, a companion or a villager | In answer to `BedOwnerRequest`, at most every few ticks per player | The bed tooltip | `behaviour/03-bed-tooltip.md` |
 
 What goes from the client to the server:
@@ -39,5 +38,5 @@ What goes from the client to the server:
 | What | When | What for | Detail |
 |---|---|---|---|
 | Vanilla's container clicks | A player moves items in the companion's screen | Its armor, designated weapons, storage | `companion/07-inventory.md` |
-| Vanilla's menu button packet | A player switches tabs or opens, switches or closes the drawer | The server knows the open tab and drawer panel | `companion/08-screen.md` |
+| Vanilla's menu button packet | A player switches tabs | The server knows the open tab | `companion/08-screen.md` |
 | `BedOwnerRequest` (a message of the mod): a bed's head | The crosshair lands on a bed, then every second while it stays; only if the server has the channel | Who owns that bed | `behaviour/03-bed-tooltip.md` |

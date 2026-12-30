@@ -20,8 +20,7 @@ theirs. It shows, read-only:
   or put there; hovering one shows the item's tooltip;
 - its view in 3D, its name with the icon of its group, its health and armor
   bars, as on the companion's screen;
-- its attributes, in the drawer, whose only panel is the attributes one; its
-  storage is not shown;
+- not its storage;
 - the Recruit button, under the hearts, where the companion's screen shows
   the content of its tab, which carries the price;
 - the player's inventory, below.
@@ -114,9 +113,12 @@ gathering, `AbstractContainerMenu.java:422-547`), and it would make the
 recruitment part of the companion's management screen, which it is not.
 
 Decision: the pieces both screens show are shared rather than copied: the
-3D view, the name heading, the health and armor bars, the drawer and its
-attributes panel, and the server's attributes message: a base menu
-(`CompanionViewMenu`) and a base screen (`CompanionViewScreen`) hold them.
+3D view, the name heading, the health and armor bars: a base menu
+(`CompanionViewMenu`) holds the companion and the player's inventory, and
+the companion's screen uses the recruitment screen's 3D view and name
+heading. The recruitment screen keeps the scaffolding look of the kit, with
+its tab above the window, until it is redrawn with the textures (the user's
+decision, 2026-12-12).
 
 Decision: the menu's slots are the player's inventory only; shift-click
 moves nothing. Its validity: the

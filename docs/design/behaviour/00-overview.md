@@ -31,7 +31,7 @@ showed a walking companion closing them.
 | `01-home.md` Home | How a companion gets a bed, when it loses it, and how the server finds who owns a bed |
 | `02-day-and-night.md` Day and night | What it does by day and by night, its speed, and why it stops for a player at its screen |
 | `03-bed-tooltip.md` Bed tooltip | What a player sees when aiming at a bed, and how the client learns it |
-| `04-home-on-screen.md` Home on the screen | The home line of the companion's screen, and showing the bed in the world: its glow and its waypoint |
+| `04-home-on-screen.md` Home on the screen | The home button of the companion's screen, and showing the bed in the world: its glow and its waypoint |
 
 ## How it is built
 

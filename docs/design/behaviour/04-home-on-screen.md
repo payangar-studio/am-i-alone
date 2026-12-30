@@ -10,35 +10,27 @@ screen that it has a home, and that it is the right bed. Later, the same place
 on the screen lets them choose the bed (`01-home.md`, "Later: a player
 choosing the bed").
 
-Decision: the Companion tab shows a "Home" line right under the health bar,
-where the owner line was (`../companion/08-screen.md`):
+Decision: the home is a single icon button out of the companion's window,
+at its top right corner, where the player's inventory shows the effects
+(`../companion/08-screen.md`), on every tab: "Show in world", a vanilla button
+showing a plain compass whose needle points at the bed, live, as the compass
+in the player's hand points at its target. Without a home, or with the bed in
+another dimension, the needle spins without ever settling, as a compass does
+in the Nether, and the button is greyed out. The dark panel has no home line
+and no house icon (the user's choice, in game, 2026-12-13).
 
-```
- Aldric Fenwood ♂
- [armor bar]
- [health bar]
- Home: [red bed] 23 blocks   [show]
-```
+Decision: hovering the button tells everything about the home, in its
+tooltip:
 
-- With a bed: the bed's item icon, in the bed's colour, and its distance from
-  the player in blocks; in another dimension than the player, the dimension's
-  name instead of the distance. Without one: "Home: none", as the owner line
-  said "Owner: none".
-- Hovering the line shows the bed's coordinates and dimension. The exact
-  position is a detail, not on the line itself.
-- A small icon button at the end of the line, "Show in world": a vanilla
-  button showing a plain compass whose needle points at the bed, live, as the
-  compass in the player's hand points at its target. Without a home, or with
-  the bed in another dimension, the needle spins without ever settling, as a
-  compass does in the Nether, and the button is greyed out.
-- The tooltip reads the coordinates as vanilla's F3 writes a block position,
-  `x, y, z`, then the dimension's name on a second line.
+| Case | Tooltip |
+|---|---|
+| A home | "Home"; the bed's distance from the player in blocks, or the dimension's name when it is in another; its coordinates as vanilla's F3 writes a block position, `x, y, z`; then "Show in world" in yellow, or in red why the button is greyed out |
+| No home | "No home" |
 
-Why there (reasoning given with the user): a player opens the screen to take
-stock of the companion, and whether it has a home is a state of it, as its
-health is. The answer must be there when the screen opens, without a click.
-Choosing a bed later happens in the world, on the bed, so the screen needs no
-room for it beyond a second button on that line.
+Why there (reasoning given with the user): the compass says at a glance
+whether it has a home (a still needle) and where (the direction), without
+taking room in the panel; the details are one hover away. Choosing a bed
+later happens in the world, on the bed.
 
 Decision: "Show in world" works only when the bed's chunk is loaded on that
 player's client. Otherwise the button is greyed out and its tooltip says why
@@ -74,7 +66,7 @@ Ruled out:
 | Option | Why |
 |---|---|
 | A "Home" tab | Tabs are kept for real changes of page (`../companion/08-screen.md`); this one would hold one line |
-| A third drawer panel, with the bed, its coordinates and the buttons | Whether the companion has a home is the main question, and a panel hides it behind a click; the panel would be nearly empty beside two lists |
+| A home line in the dark panel: a house icon, the distance, the button at its end (the first version) | The user moved it all to the button out of the window, once seen in game |
 | A slot-like badge under the weapon slots, showing the bed | It looks like an item slot: players would try to put a bed in it. "Show" would hide behind a click on it |
 | The bed's outline as vanilla's block selection lines | Hidden behind walls, as vanilla's selection is; drawn through walls it no longer looks vanilla |
 | Vanilla's `Gizmos` cuboid | Only debug renderers and the structure block's frame use it: it reads as a tool |
@@ -83,7 +75,8 @@ Ruled out:
 
 Decision: the effect starts with the sound of a lodestone compass binding to
 a position (`item.lodestone_compass.lock`, `CompassItem.java:53`), played for
-that player only, at the bed.
+that player only, at the companion: the sound comes from whoever the player
+was looking at, while the glow and the waypoint point away to the bed.
 
 Fact: the locator bar draws no text, whatever the player does: only its
 background, the waypoints' sprites and an arrow up or down
@@ -103,7 +96,7 @@ Decision: the client plays everything the player sees: the sound and the glow
 start on the client when the button is pressed, since it knows the bed from
 the home message. The server only adds the waypoint. The press reaches it
 through vanilla's menu button packet (`ServerboundContainerButtonClickPacket`,
-`clickMenuButton`), as the screen's tabs and drawer do
+`clickMenuButton`), as the screen's tabs do
 (`../companion/08-screen.md`).
 
 ### The compass

@@ -32,12 +32,10 @@ Decision: no block takes items from a companion: a hopper under it leaves it
 alone.
 
 Decision: the inventory is managed from the companion's screen
-(`08-screen.md`): its armor and designated weapons on every tab, its 36 slots
-in a drawer that slides out of the window's edge, beside the inventory of the
-player who opened it; items move both ways. It is drawn
-with the kit of the mod's config screens (part of the socle, the base code
-`mod update` maintains), with no texture of the mod: a scaffolding
-look, which may change while testing.
+(`08-screen.md`): its armor and designated weapons on its Info tab, its 36
+slots on its Inventory tab, above the inventory of the player who opened it;
+items move both ways. It is drawn with the mod's textures, in vanilla's
+style.
 
 Question: Tools on my Back (in grimoire-et-sortileges, the modpack the mod is
 tested with) shows the tools a
