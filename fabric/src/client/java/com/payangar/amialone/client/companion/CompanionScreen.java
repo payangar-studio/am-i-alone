@@ -56,7 +56,6 @@ import org.jspecify.annotations.Nullable;
  * button packet.
  */
 public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
-    private static final Identifier INFO_TEXTURE = texture("companion");
     private static final Identifier INVENTORY_TEXTURE = texture("companion_inventory");
 
     /** Vanilla's creative tabs, under the window, each overlapping its bottom border. */
@@ -80,7 +79,7 @@ public class CompanionScreen extends CompanionViewScreen<CompanionMenu> {
     private @Nullable ShowHomeButton show;
 
     public CompanionScreen(CompanionMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, HEIGHT);
+        super(menu, inventory, title);
     }
 
     private static Identifier[] tabSprites(String state) {

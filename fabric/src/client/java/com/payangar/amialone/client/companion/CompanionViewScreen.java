@@ -34,8 +34,9 @@ import org.jspecify.annotations.Nullable;
  */
 public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends AbstractContainerScreen<M> {
     protected static final String KEY = "container.am_i_alone.companion.";
+    protected static final Identifier INFO_TEXTURE = texture("companion");
     private static final int WIDTH = 230;
-    protected static final int HEIGHT = 170;
+    private static final int HEIGHT = 170;
 
     /** The title's label, centred above the window and open into it, over its top border. */
     private static final Identifier TITLE = sprite("title");
@@ -56,7 +57,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     private static final int PANEL_X0 = 100;
     private static final int PANEL_Y0 = 9;
     private static final int PANEL_X1 = 221;
-    private static final int PANEL_Y1 = 77;
+    protected static final int PANEL_Y1 = 77;
     /** Around the content, inside the panel. */
     private static final int INSET = 3;
     private static final int CONTENT_X = PANEL_X0 + INSET;
@@ -74,8 +75,8 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     /** The panel's content's height as last drawn: none before the first frame. */
     private int contentHeight;
 
-    protected CompanionViewScreen(M menu, Inventory inventory, Component title, int height) {
-        super(menu, inventory, title, WIDTH, height);
+    protected CompanionViewScreen(M menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, WIDTH, HEIGHT);
     }
 
     static Identifier sprite(String name) {
@@ -97,6 +98,11 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
     /** Whether the dark panel is shown. */
     protected boolean panelShown() {
         return true;
+    }
+
+    /** Where the panel's content is cut, from the window's top: the panel's bottom by default. */
+    protected int contentBottom() {
+        return PANEL_Y1;
     }
 
     /**
@@ -154,7 +160,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
 
     /** How far the content can scroll: none while it fits the panel. */
     private int maxScroll() {
-        return Math.max(0, contentHeight + 2 * INSET - (PANEL_Y1 - PANEL_Y0));
+        return Math.max(0, contentHeight + 2 * INSET - (contentBottom() - PANEL_Y0));
     }
 
     protected void scrollTo(int offset) {
@@ -213,7 +219,7 @@ public abstract class CompanionViewScreen<M extends CompanionViewMenu> extends A
         scrollTo(scroll);
         int x = leftPos + CONTENT_X;
         int top = topPos + PANEL_Y0 + INSET - scroll;
-        graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + PANEL_Y1);
+        graphics.enableScissor(leftPos + PANEL_X0, topPos + PANEL_Y0, leftPos + PANEL_X1, topPos + contentBottom());
         extractName(graphics, font, title, menu.companion(), x, top, CONTENT_WIDTH);
         // What follows the hearts moves with their rows, which grow with the health and the absorption.
         int bottom = bars.extract(graphics, menu.companion(), x, top + BARS_GAP, minecraft.gui.hud.getGuiTicks());

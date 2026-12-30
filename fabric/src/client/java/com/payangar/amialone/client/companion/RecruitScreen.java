@@ -15,10 +15,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A companion's recruitment screen: the companion's Info tab read-only, without its tabs. Its armor
- * and designated weapons are icons with their tooltips, where the companion's screen has slots.
- * Under them, Recruit, which carries the price, then the player's inventory, where their emeralds
- * show.
- * Recruit is greyed while the player has fewer emeralds than the price.
+ * and designated weapons are icons with their tooltips, where the companion's screen has slots; at
+ * the bottom of the dark panel, Recruit, which carries the price: what the panel shows of the
+ * companion scrolls above it. Recruit is greyed while the player has fewer emeralds than the price.
  */
 public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
     private static final List<Identifier> EQUIPMENT_ICONS = List.of(
@@ -28,18 +27,18 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
             CompanionMenu.ARMOR_ICONS.get(3),
             CompanionMenu.PRIMARY_WEAPON_ICON,
             InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD);
-    private static final Identifier TEXTURE = texture("recruitment");
-    /** Recruit, under the dark panel, borders aligned with the panel's. */
-    private static final int BUTTON_X = 98;
-    private static final int BUTTON_Y = 86;
-    private static final int BUTTON_WIDTH = 125;
+    /** Recruit, at the bottom of the dark panel, two pixels from its borders. */
+    private static final int BUTTON_X = 102;
+    private static final int BUTTON_WIDTH = 117;
+    private static final int BUTTON_GAP = 2;
+    private static final int BUTTON_Y = PANEL_Y1 - BUTTON_GAP - RecruitButton.HEIGHT;
 
     private @Nullable RecruitButton recruit;
     /** Whether Recruit was last made active; none before the first frame. */
     private @Nullable Boolean shownCanPay;
 
     public RecruitScreen(RecruitMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, HEIGHT + RecruitMenu.BUTTON_ROW);
+        super(menu, inventory, title);
     }
 
     @Override
@@ -82,11 +81,17 @@ public class RecruitScreen extends CompanionViewScreen<RecruitMenu> {
         return Component.translatable(KEY + "recruitment");
     }
 
+    /** What the panel shows of the companion stops above Recruit. */
+    @Override
+    protected int contentBottom() {
+        return BUTTON_Y - BUTTON_GAP;
+    }
+
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
         super.extractBackground(graphics, mouseX, mouseY, a);
         placeRecruit();
-        extractWindow(graphics, TEXTURE);
+        extractWindow(graphics, INFO_TEXTURE);
         extractCompanion(graphics, mouseX, mouseY);
         extractEquipment(graphics);
     }

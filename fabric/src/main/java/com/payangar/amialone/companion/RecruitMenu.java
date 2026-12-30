@@ -27,9 +27,6 @@ import net.minecraft.world.item.ItemStack;
 public class RecruitMenu extends CompanionViewMenu {
     public static final int RECRUIT_BUTTON = 0;
 
-    /** The height Recruit takes: how much lower the player's inventory is than on the companion's screen. */
-    public static final int BUTTON_ROW = 26;
-
     /** The armor shown, top to bottom, then the primary and secondary designated weapons. */
     public static final int EQUIPMENT_SIZE = CompanionMenu.ARMOR.size() + 2;
 
@@ -82,7 +79,7 @@ public class RecruitMenu extends CompanionViewMenu {
         this.price = price;
         this.basePrice = basePrice;
         this.equipment = List.copyOf(equipment);
-        addPlayerInventory(playerInventory, CompanionMenu.PLAYER_X, CompanionMenu.PLAYER_Y + BUTTON_ROW, false);
+        addPlayerInventory(playerInventory, CompanionMenu.PLAYER_X, CompanionMenu.PLAYER_Y, false);
     }
 
     /**
